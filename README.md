@@ -23,7 +23,9 @@ It's one HTML file that works offline and installs on a phone's home screen.
 
 ## Food values
 
-Sipi's own list of everyday Indian dishes, then recipes from the [Indian Nutrient Databank (INDB)](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-), then Open Food Facts for packets.
+In this order: foods you saved; Sipi's own list of about 250 everyday Indian and world dishes and drinks; about 740 recipes from the [Indian Nutrient Databank (INDB)](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-); about 360 raw ingredients from the [Indian Food Composition Tables 2017](https://ifct2017.github.io) (NIN), by Hindi, English or regional name. Things made from one ingredient (amla shot, karela juice, ragi ladoo, jeera water) are worked out from it.
+
+Anything else still goes in, under your own words, as a rough estimate for its kind of food. Tap **Set the numbers** once and it becomes one of your foods. Packets come from Open Food Facts.
 
 ## Files
 
