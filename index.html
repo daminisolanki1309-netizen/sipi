@@ -340,13 +340,6 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
 .tag.like{background:var(--panel);color:var(--mut)}
 
 /* camera chooser */
-.bigopts{display:grid;gap:10px;margin-top:4px}
-.bigopt{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:16px;border-radius:20px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--line)}
-.bigopt:active{transform:translateY(2px);box-shadow:none}
-.bigopt b{display:block;font-size:17px}
-.bigopt small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px;line-height:1.35}
-.bo-ic{width:48px;height:48px;border-radius:16px;background:var(--tealSoft);color:var(--teal);display:grid;place-items:center;flex:none}
-.bo-ic svg{width:26px;height:26px}
 .qlinks{display:flex;gap:2px;flex-wrap:wrap;margin-top:6px}.qlinks .btn{padding-left:4px}
 
 </style>
@@ -439,17 +432,6 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
     <div class="card" id="checkin"></div>
     <div class="card" id="engine"></div>
   </div>
-  <details class="card" id="aiSetup" style="margin-top:16px">
-    <summary>Photo logging <span class="hint" id="aiState"></span></summary>
-    <div class="prose">
-      <p>Snap your thali and Sipi lists what's on it with portions, using Sipi's own food values wherever it can. Photos are read by Google's free Gemini service, which needs a free key, made once:</p>
-      <ol><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with your Google account.</li><li>Tap <b>Create API key</b> and copy it.</li><li>Paste it below and tap Save.</li></ol>
-      <div class="amt"><label class="f" style="flex:1 1 220px"><span>Your Gemini key</span><input id="gkIn" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label><button type="button" class="btn" data-act="gksave" style="margin-bottom:4px">Save</button></div>
-      <p class="hint" id="gkMsg" role="status"></p>
-      <p class="hint">The key stays only on this phone: it's not in backups or in Sipi's code. Photos you take go to Google to be read, and on the free plan Google may use them to improve its products. With the key saved, dishes Sipi doesn't know are read by Gemini too. Remove the key to switch all this off.</p>
-      <button type="button" class="btn sm ghost" data-act="gkdel">Remove key</button>
-    </div>
-  </details>
   <div class="card" style="margin-top:16px">
     <h3>Backup</h3>
     <p class="sub" style="margin:4px 0 12px" id="bnote">Your log lives on this phone. Save a backup now and then (to Files, Drive or WhatsApp to yourself).</p>
@@ -1088,6 +1070,8 @@ function norm(w) {
 }
 // names in two or three words that mean one vegetable, legume or dish
 const PHRASES = [
+  ["(?:drum ?sticks?|moringa|sahjan|saijan|sajna|murungai|murungakkai|shevga|shevgyachi|saragva) ?(?:ke |ki |ka |chi |chya |nu |na )?(?:leaves|leaf|patte|patta|pattiyan|keerai|kirai|pala|paala|pan|bhaji)", "moringaleaf"],
+  ["(?:sajne|sajna|sojne|shojne|sajina) (?:data|danta|danta chorchori)", "drumstick"],
   ["drum ?sticks?", "drumstick"], ["sahjan ki phali", "drumstick"], ["sahjan phali", "drumstick"], ["lady ?s? fingers?", "bhindi"], ["ladies fingers?", "bhindi"],
   ["bottle gourd", "lauki"], ["ridge gourd", "turai"], ["sponge gourd", "turai"], ["bitter gourd", "karela"], ["bitter melon", "karela"], ["snake gourd", "chichinda"],
   ["ash gourd", "petha"], ["white pumpkin", "petha"], ["round gourd", "tinda"], ["pointed gourd", "parwal"], ["ivy gourd", "kundru"], ["red pumpkin", "kaddu"], ["lal kaddu", "kaddu"],
@@ -1196,7 +1180,7 @@ function fixWord(w) {
 const VEGK = {
   aloo: ["Aloo", "s"], arbi: ["Arbi", "s"], kathal: ["Kathal", "s"], suran: ["Suran", "s"], shakarkandi: ["Shakarkandi", "s"], kachkela: ["Raw banana", "s"], corn: ["Corn", "s"],
   matar: ["Matar", "v"], bhindi: ["Bhindi", "v"], baingan: ["Baingan", "v"], lauki: ["Lauki", "v"], turai: ["Turai", "v"], tinda: ["Tinda", "v"], karela: ["Karela", "v"], parwal: ["Parwal", "v"],
-  kundru: ["Kundru", "v"], chichinda: ["Chichinda", "v"], kaddu: ["Kaddu", "v"], petha: ["Petha", "v"], drumstick: ["Drumstick", "v"], gajar: ["Gajar", "v"], mooli: ["Mooli", "v"],
+  kundru: ["Kundru", "v"], chichinda: ["Chichinda", "v"], kaddu: ["Kaddu", "v"], petha: ["Petha", "v"], drumstick: ["Drumstick", "v"], moringaleaf: ["Drumstick leaves", "l"], gajar: ["Gajar", "v"], mooli: ["Mooli", "v"],
   chukandar: ["Chukandar", "v"], cabbage: ["Cabbage", "v"], gobi: ["Gobi", "v"], broccoli: ["Broccoli", "v"], shimla: ["Shimla mirch", "v"], gawar: ["Gawar", "v"],
   sem: ["Sem", "v"], bean: ["Beans", "v"], tomato: ["Tomato", "v"], pyaz: ["Pyaz", "v"], mushroom: ["Mushroom", "v"], babycorn: ["Baby corn", "v"], kheera: ["Kheera", "v"], zucchini: ["Zucchini", "v"],
   palak: ["Palak", "l"], methi: ["Methi", "l"], sarson: ["Sarson", "l"], bathua: ["Bathua", "l"], chaulai: ["Chaulai", "l"], saag: ["Saag", "l"], suva: ["Suva", "l"], patra: ["Patra", "l"],
@@ -1205,17 +1189,18 @@ const RAWOK = new Set(["gajar", "kheera", "tomato", "mooli", "chukandar", "pyaz"
 // the protein in a dish, and what that dish is most like
 const PROTK = { chicken: "chicken_curry", fish: "fish_curry", egg: "@egg curry", mutton: "mutton_curry", keema: "mutton_curry", prawn: "@prawn curry", paneer: "paneer_sabzi", tofu: "tofu_bhurji", soya: "soya_curry", chana: "chole", chole: "chole", rajma: "rajma", lobia: "legume_curry", kalachana: "legume_curry", matki: "moong_usal" };
 // dish words, by kind
-const DISHW = { sabzi: "dry", bhaji: "dry", fry: "dry", masala: "dry", sukha: "dry", sukhi: "dry", bhujia: "dry", dry: "dry", curry: "gravy", gravy: "gravy", bharta: "bharta", bharwa: "stuffed", kofta: "kofta",
+const DISHW = { sambar: "sambar", sambhar: "sambar", kadhi: "kadhi", kadi: "kadhi", rasam: "rasam", kootu: "gravy", koottu: "gravy", avial: "gravy", aviyal: "gravy", kurma: "gravy", korma: "gravy", stew: "gravy",
+  poriyal: "dry", thoran: "dry", palya: "dry", upkari: "dry", chorchori: "dry", ghonto: "dry", sabzi: "dry", bhaji: "dry", fry: "dry", masala: "dry", sukha: "dry", sukhi: "dry", bhujia: "dry", dry: "dry", curry: "gravy", gravy: "gravy", bharta: "bharta", bharwa: "stuffed", kofta: "kofta",
   paratha: "paratha", thepla: "thepla", pakora: "pakora", tikki: "tikki", cutlet: "tikki", soup: "soup", raita: "raita", salad: "salad", chutney: "chutney", achar: "chutney", halwa: "halwa", kheer: "kheer", ladoo: "ladoo", barfi: "ladoo",
   dal: "dal", pulao: "pulao", rice: "pulao", bhat: "pulao", biryani: "pulao", khichdi: "khichdi", juice: "juice", shake: "shake", smoothie: "shake", dosa: "dosa", uttapam: "uttapam", chilla: "chilla", idli: "idli",
   sandwich: "sandwich", roll: "roll", frankie: "roll", wrap: "roll", pizza: "pizza", pasta: "pasta", momo: "momos", momos: "momos", samosa: "samosa", kachori: "samosa", chaat: "chaat", bhurji: "bhurji", tikka: "tikka", kebab: "tikka", kabab: "tikka" };
-const KIND_RANK = ["bharta", "stuffed", "kofta", "paratha", "thepla", "pakora", "tikki", "soup", "raita", "salad", "chutney", "halwa", "kheer", "ladoo", "dal", "pulao", "khichdi", "juice", "shake", "dosa", "uttapam", "chilla", "idli", "sandwich", "roll", "pizza", "pasta", "momos", "samosa", "chaat", "bhurji", "tikka", "gravy", "dry"];
+const KIND_RANK = ["sambar", "kadhi", "rasam", "bharta", "stuffed", "kofta", "paratha", "thepla", "pakora", "tikki", "soup", "raita", "salad", "chutney", "halwa", "kheer", "ladoo", "dal", "pulao", "khichdi", "juice", "shake", "dosa", "uttapam", "chilla", "idli", "sandwich", "roll", "pizza", "pasta", "momos", "samosa", "chaat", "bhurji", "tikka", "gravy", "dry"];
 // what each kind of dish is like, for starchy (s), leafy (l) and other (v) vegetables
-const KIND_TPL = { dry: { v: "sabzi", s: "aloo_sabzi", l: "sabzi" }, gravy: { v: "veg_curry", s: "aloo_curry", l: "saag" }, bharta: "in_ASC177", stuffed: { v: "in_ASC184", s: "aloo_sabzi", l: "in_ASC184" }, kofta: "veg_kofta",
+const KIND_TPL = { sambar: "sambar", kadhi: "kadhi", rasam: "in_BFP176", dry: { v: "sabzi", s: "aloo_sabzi", l: "sabzi" }, gravy: { v: "veg_curry", s: "aloo_curry", l: "saag" }, bharta: "in_ASC177", stuffed: { v: "in_ASC184", s: "aloo_sabzi", l: "in_ASC184" }, kofta: "veg_kofta",
   paratha: { v: "aloo_paratha", s: "aloo_paratha", l: "paratha" }, thepla: "thepla", pakora: "pakora", tikki: "cutlet", soup: "soup", raita: "raita", salad: "salad", chutney: "chutney", halwa: "halwa", kheer: "kheer", ladoo: "mithai",
   dal: "dal", pulao: "pulao", khichdi: "khichdi", juice: "juice", shake: "shake", dosa: "dosa", uttapam: "uttapam", chilla: "besan_chilla", idli: "idli", sandwich: "sandwich", roll: "veg_roll", pizza: "pizza", pasta: "pasta", momos: "momos", samosa: "samosa", chaat: "papdi_chaat", bhurji: "sabzi", tikka: "sabzi" };
 // the same dish in Sipi's lists, if it's there under another word ("bhindi masala" is the databank's bhindi sabzi)
-const KIND_WORDS = { dry: ["sabzi", "fry", "masala", "bhaji"], gravy: ["curry", "masala"], bharta: ["bharta"], stuffed: ["bharwa"], paratha: ["paratha"], raita: ["raita"], halwa: ["halwa"], kheer: ["kheer"], soup: ["soup"], pakora: ["pakora"], pulao: ["pulao", "rice"], chutney: ["chutney", "achar"] };
+const KIND_WORDS = { sambar: ["sambar"], kadhi: ["kadhi"], rasam: ["rasam"], dry: ["sabzi", "fry", "masala", "bhaji"], gravy: ["curry", "masala"], bharta: ["bharta"], stuffed: ["bharwa"], paratha: ["paratha"], raita: ["raita"], halwa: ["halwa"], kheer: ["kheer"], soup: ["soup"], pakora: ["pakora"], pulao: ["pulao", "rice"], chutney: ["chutney", "achar"] };
 const GENERIC_IDS = new Set(["sabzi", "aloo_sabzi", "veg_curry", "aloo_curry", "saag"]);
 // foods that come in many flavours: "kesar kulfi" is kulfi, "dark chocolate" is chocolate
 const VARIETY = new Set(["in_ASC321", "ice_cream", "chocolate", "cake", "cookie", "biscuit", "juice", "shake", "lassi", "chips", "namkeen", "mithai", "halwa", "kheer", "pizza", "sandwich", "veg_burger", "veg_roll", "momos", "maggi", "pasta", "dosa", "paratha", "aloo_paratha", "thepla", "besan_chilla", "uttapam", "idli", "chutney", "raita", "soup", "salad", "pulao", "khichdi", "dal", "sabzi", "veg_curry", "papdi_chaat", "pakora", "cutlet", "samosa", "chakli", "mathri", "papad", "fries", "popcorn", "appam", "puttu", "thalipeeth", "chikki", "rusk", "dhokla"]);
@@ -1346,7 +1331,7 @@ function parseText(text, slot) {
       fixed.forEach((w, i) => { if (w !== words[i]) notes.push(`read "${words[i]}" as "${w}"`); });
       const T = fixed.filter((w) => !STOP.has(w) && w.length > 1);
       // her own words for the dish's name ("lauki ki sabzi"), with any typo fixed
-      const label = fixed.map((w, i) => (w !== words[i] ? w : raws[i])).filter((w, i) => !STOP.has(fixed[i]) || ["ka", "ki", "ke", "aur", "wala", "wali", "wale"].includes(fixed[i])).join(" ").replace(/^(ka|ki|ke|aur) | (ka|ki|ke|aur)$/g, "").trim();
+      const label = fixed.map((w, i) => (w !== words[i] ? w : raws[i])).map((w) => (w === "moringaleaf" ? "drumstick leaves" : w)).filter((w, i) => !STOP.has(fixed[i]) || ["ka", "ki", "ke", "aur", "wala", "wali", "wale"].includes(fixed[i])).join(" ").replace(/^(ka|ki|ke|aur) | (ka|ki|ke|aur)$/g, "").trim();
       const add = (id, first) => {
         const f = FOOD[id]; const q = first && sg.q != null ? sg.q : 1;
         let u = first ? unit : null;
@@ -2138,58 +2123,13 @@ async function aiRead(text, images, slot) {
   }
   return out;
 }
-const aiErr = (e) => ({ not_granted: `${AI_NAME()} wasn't allowed, so the built-in list is used.`, rate_limited: "The photo reader's free allowance is used up for now. Try again in a minute, or type it.", invalid_json: "That didn't come back cleanly. Try again or type it.", refused: "That one couldn't be read. Try another photo or type it.", image_rejected: "That photo couldn't be read. Try a clearer one.", no_key: "Photo reading needs your free Google key: Plan → Photo logging.", bad_key: "That Google key didn't work. Check it in Plan → Photo logging.", offline: "You're offline. Type it for now; photos work once you're connected.", timeout: "That took too long. Try again.", network: "Couldn't reach Google just now. Try again.", model: "Google's photo reader isn't available right now. Type it for now.", http: "Couldn't read that just now. Try again." }[e && e.code] || "Couldn't read that just now. The food list below works anytime.");
+const aiErr = (e) => ({ not_granted: `${AI_NAME()} wasn't allowed, so the built-in list is used.`, rate_limited: "Claude is busy for a moment. Try again in a minute, or type it.", invalid_json: "That didn't come back cleanly. Try again or type it.", refused: "That one couldn't be read. Try another photo or type it.", image_rejected: "That photo couldn't be read. Try a clearer one.", offline: "You're offline. Type it for now; photos work once you're connected.", timeout: "That took too long. Try again.", network: "Couldn't connect just now. Try again.", http: "Couldn't read that just now. Try again." }[e && e.code] || "Couldn't read that just now. The food list below works anytime.");
 
 
-// ---------- reading photos and unknown dishes outside Claude: Google Gemini with her own free key ----------
-// The key is kept only in this phone's storage, never in backups or in the app's code.
-// Each model has its own free allowance, so when one is busy or retired the next is tried.
-// The one that last worked goes first.
-const GEM_MODELS = ["gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
-const gemKey = () => String(lsGet("sipi-gk") || "").trim();
-async function toJpeg(file, max) {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
-  return await new Promise((r, j) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.onerror = j; fr.readAsDataURL(blob); });
-}
-const GEM = {
-  async json(prompt, opts = {}) {
-    const key = gemKey(); if (!key) throw { code: "no_key" };
-    if (navigator.onLine === false) throw { code: "offline" };
-    const parts = [];
-    for (const f of opts.images || []) parts.push({ inline_data: { mime_type: "image/jpeg", data: await toJpeg(f, 1024) } });
-    parts.push({ text: prompt });
-    let last = { code: "http" };
-    for (const model of [lsGet("sipi-gm"), ...GEM_MODELS].filter((m, i, a) => m && GEM_MODELS.includes(m) && a.indexOf(m) === i)) {
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
-      let r, j;
-      try {
-        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }) });
-        j = await r.json().catch(() => ({}));
-      } catch (e) { clearTimeout(t); throw { code: e && e.name === "AbortError" ? "timeout" : navigator.onLine === false ? "offline" : "network" }; }
-      clearTimeout(t);
-      const msg = String((j && j.error && j.error.message) || "");
-      if (r.status === 404 || (r.status === 400 && /model/i.test(msg) && !/key/i.test(msg))) { last = { code: "model" }; continue; } // that model isn't offered: try the next
-      if (r.status === 429 || r.status === 503) { last = { code: "rate_limited" }; continue; } // each model has its own free allowance
-      if (r.status === 400 || r.status === 401 || r.status === 403) throw { code: /key|permission|unauthenticated|denied/i.test(msg) ? "bad_key" : "refused" };
-      if (!r.ok) { last = { code: "http" }; continue; }
-      const cand = (j.candidates || [])[0] || {};
-      if (cand.finishReason === "SAFETY") throw { code: "refused" };
-      const txt = ((cand.content && cand.content.parts) || []).map((x) => x.text || "").join("").replace(/^\s*```(?:json)?|```\s*$/g, "").trim();
-      let out; try { out = JSON.parse(txt); } catch { throw { code: "invalid_json" }; }
-      if (lsGet("sipi-gm") !== model) lsSet("sipi-gm", model);
-      return out;
-    }
-    throw last;
-  },
-  limits: async () => ({ images: true }),
-};
-const AI_NAME = () => (INSIDE_CLAUDE ? "Claude" : "Gemini");
-function useGemini() { if (INSIDE_CLAUDE) return; if (gemKey()) { SAMPLE = GEM; AI_IMG = true; } else if (SAMPLE === GEM) { SAMPLE = null; AI_IMG = false; } }
-function aiStateText() { return INSIDE_CLAUDE ? "" : gemKey() ? "On" : "Off · snap your thali instead of typing"; }
+const AI_NAME = () => "Claude";
+// Outside Claude, Sipi calls no AI service at all: nothing to sign up for, nothing that could ever cost money.
+// A key saved by an earlier version is wiped.
+try { localStorage.removeItem("sipi-gk"); localStorage.removeItem("sipi-gm"); } catch {}
 
 // Phones keep Sipi asleep in the background for hours or days. When it wakes up it moves to the
 // new day (unless she had gone back to fill in an earlier one) and to the meal for this time of day.
@@ -2269,7 +2209,7 @@ function renderToday() {
     if (seen !== ts.got.size) lsSet("sipi-seen", ts.got.size);
   }
   $("#slots").innerHTML = SLOTS.map((n, i) => `<button type="button" data-act="slot" data-i="${i}" aria-pressed="${S.slot === i}">${n}</button>`).join("");
-  $("#mic").hidden = !DICT; $("#pktBtn").hidden = INSIDE_CLAUDE; $("#cam").hidden = INSIDE_CLAUDE && !(SAMPLE && AI_IMG);
+  $("#mic").hidden = !DICT; $("#pktBtn").hidden = INSIDE_CLAUDE; $("#cam").hidden = !(SAMPLE && AI_IMG);
   { const any = Object.values(S.days).some((d) => d.e && d.e.length); $("#qhint").hidden = any; }
   const freq = Object.entries(S.lib.freq || {}).filter(([id, n]) => FOOD[id] && n >= 2 && id !== "oil" && id !== "ghee").sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 6);
   const ids = [...new Set([...freq, "tofu_seared", "soya_curry", "soybean", "sprouts", "peanuts", "roti", "dal", "curd"])].filter((id) => FOOD[id]).slice(0, 6);
@@ -2461,13 +2401,7 @@ function labelInputs(X) {
 function renderScan() {
   const X = S.scan, el = $("#scanBody"); if (!X || !el) return;
   const show = S.profile.show || "both";
-  $("#scanT").textContent = X.mode === "choose" ? "Camera" : "Scan a packet";
-  if (X.mode === "choose") {
-    const ready = !!(SAMPLE && AI_IMG);
-    el.innerHTML = `<div class="bigopts"><button type="button" class="bigopt" data-act="snapplate"><span class="bo-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Photo of my plate</b><small>${ready ? "Thali, tiffin or any meal. Sipi lists what's on it and how much." : "Set up once with a free Google key (2 minutes)."}</small></span></button>
-      ${INSIDE_CLAUDE ? "" : `<button type="button" class="bigopt" data-act="scanpkt"><span class="bo-ic" aria-hidden="true">${$("#bcIcon").innerHTML}</span><span><b>Packet barcode</b><small>For packaged food.</small></span></button>`}</div>`;
-    return;
-  }
+  $("#scanT").textContent = "Scan a packet";
   if (X.mode === "cam") {
     if (!$("#scanVid")) el.innerHTML = `<div class="camwrap"><video id="scanVid" playsinline muted autoplay></video><div class="aim" aria-hidden="true"><i></i></div></div>
       <p class="hint" style="margin-top:10px">Hold the barcode inside the box, a hand's length away. It reads by itself.</p>
@@ -2789,7 +2723,6 @@ function renderProgress() {
 // ---------- Plan ----------
 function renderPlan() {
   const p = prof(), c = checkin(), eng = S.eng;
-  { const a = $("#aiSetup"); if (a) { a.hidden = INSIDE_CLAUDE; $("#aiState").textContent = aiStateText() ? `· ${aiStateText()}` : ""; } }
   const ins = $("#install");
   ins.hidden = INSIDE_CLAUDE || STANDALONE;
   if (!ins.hidden) ins.innerHTML = `<h3>Put Sipi on your home screen</h3><p class="sub" style="margin-top:6px">iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open it in Chrome, tap the ⋮ menu, then Install app or Add to Home screen.</p>${INSTALL ? '<button class="btn pri" data-act="install" style="margin-top:10px">Install Sipi</button>' : ""}`;
@@ -2865,18 +2798,8 @@ const ACT = {
   },
   online: () => runOnline(S.find),
   scan: () => startScan(),
-  camera: () => { if (SAMPLE && AI_IMG) { $("#photo").click(); return; } if (INSIDE_CLAUDE) return; S.scan = { mode: "choose" }; openScan(); renderScan(); },
+  camera: () => { if (SAMPLE && AI_IMG) $("#photo").click(); },
   scanpkt: () => { stopCam(); startScan(); },
-  snapplate: () => { const ok = SAMPLE && AI_IMG; closeScan(); if (ok) $("#photo").click(); else ACT.gosetup(); },
-  gosetup: () => { S.view = "plan"; try { history.replaceState(null, "", "#plan"); } catch {} render(); const d = $("#aiSetup"); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } },
-  gksave: async () => {
-    const v = ($("#gkIn").value || "").trim(), msg = $("#gkMsg");
-    if (v.length < 20 || /\s/.test(v)) { msg.textContent = "That doesn't look like a key. Copy the whole key from Google AI Studio and paste it."; return; }
-    lsSet("sipi-gk", v); useGemini(); $("#gkIn").value = ""; msg.textContent = "Checking the key…"; render();
-    try { await GEM.json('Reply with exactly {"ok":true}'); $("#gkMsg").textContent = "Working. The camera button now reads photos of your plate."; }
-    catch (e) { if (e && e.code === "bad_key") { lsSet("sipi-gk", null); useGemini(); render(); } $("#gkMsg").textContent = e && e.code === "bad_key" ? "Google didn't accept that key. Copy it again from AI Studio." : aiErr(e); }
-  },
-  gkdel: () => { lsSet("sipi-gk", null); useGemini(); render(); toast("Photo reading is off. The key is gone from this phone"); },
   scanclose: () => closeScan(),
   scanagain: () => { stopCam(); startScan(); },
   bctype: () => { stopCam(); S.scan = { mode: "type", why: "manual" }; renderScan(); const i = $("#bcIn"); if (i) i.focus(); },
@@ -3049,7 +2972,7 @@ window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); INST
   const vw = lsGet("sipi-vw"); if (vw && vw.d && vw.m) S.vw = vw;
   if (!INSIDE_CLAUDE) loadLocal();
   $("#logo").innerHTML = `<svg viewBox="40 22 120 120"><defs>${ART.defs("lg")}</defs>${ART.girl({ p: "lg" })}</svg>`;
-  buildIndex(); runEngine(); useGemini(); render();
+  buildIndex(); runEngine(); render();
   initStore();
   if (INSIDE_CLAUDE) {
     const C = window.claude;
