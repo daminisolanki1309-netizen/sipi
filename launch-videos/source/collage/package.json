@@ -1,0 +1,13 @@
+{
+  "name": "collage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.7.56 preview",
+    "lint": "npx --yes hyperframes@0.7.56 lint",
+    "render": "npx --yes hyperframes@0.7.56 render"
+  },
+  "dependencies": {
+    "hyperframes": "^0.7.56"
+  }
+}

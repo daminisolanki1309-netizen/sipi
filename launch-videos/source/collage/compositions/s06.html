@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="assets/collage.css">
+<style>
+@font-face{font-family:Inter;font-weight:500;src:url(assets/fonts/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(assets/fonts/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(assets/fonts/inter-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(assets/fonts/inter-latin-800-normal.woff2)}
+@font-face{font-family:PlexMono;font-weight:500;src:url(assets/fonts/ibm-plex-mono-latin-500-normal.woff2)}
+@font-face{font-family:Tiro;src:url(assets/fonts/tiro-devanagari-hindi-devanagari-400-normal.woff2)}
+body{font-family:Inter,sans-serif}
+.kicker,.mono,.idx{font-family:PlexMono,monospace}
+.num{font-family:Inter;font-weight:800}
+.h1,.h2,.lbl,.drawer .tag{font-family:Inter}
+.cap{position:absolute;left:60px;right:60px;top:1440px;text-align:center;font:600 54px/1.22 Inter;color:var(--ink);letter-spacing:-.01em}
+.strata1{background:#cfc6b0}.strata2{background:#c4bba4}.strata3{background:#b9b099}
+.t-source .strata1{background:#e2dac6}.t-source .strata2{background:#d8cfb9}.t-source .strata3{background:#cdc4ad}
+.t-draft .strata1{background:#d9dad5}.t-draft .strata2{background:#cfd0ca}.t-draft .strata3{background:#c4c5bf}
+.cardtxt{position:absolute;left:34px;top:50%;transform:translateY(-50%);font:600 50px/1 Inter;letter-spacing:-.01em}
+.cardidx{position:absolute;right:30px;top:50%;transform:translateY(-50%)}
+.pearl{position:absolute;border-radius:50%;background:#FBF6EA;border:2px solid var(--keyline);box-shadow:var(--shadow-sm)}
+.slot{position:absolute;border-radius:50%;border:3px dashed rgba(60,52,40,.3)}
+</style>
+<script src="assets/gsap.min.js"></script></head>
+<body class="t-title"><div id="root" data-composition-id="s06" data-start="0" data-duration="5" data-width="1080" data-height="1920" data-fps="30">
+<div class="clip" id="scene-s06">
+<div class="kicker" id="k" style="left:88px;top:112px">YOUR PERIOD WEEK</div><div class="rule" id="r" style="left:88px;top:156px;width:120px"></div>
+<div class="shot" id="ch" style="left:90px;top:300px;width:900px;height:520px;transform:rotate(-.5deg)">
+<svg width="900" height="520" style="position:absolute;inset:0"><polyline points="60,330 86,349 112,341 138,314 164,303 190,321 216,342 242,336 268,310 294,296 320,312 346,334 372,331 398,305 424,288 450,293 476,289 502,231 528,145 554,119 580,184 606,271 632,308 658,295 684,276 710,285 736,309 762,315 788,293 814,271 840,276" fill="none" stroke="#5c564d" stroke-width="7" stroke-linejoin="round"/></svg><div class="dots"></div></div>
+<svg id="tr" width="900" height="520" style="position:absolute;left:90px;top:300px"><line x1="60" y1="330" x2="840" y2="290" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" id="trl"/></svg>
+<div class="box" id="bx" style="left:530px;top:330px;width:200px;height:280px"></div>
+<div class="mono" id="wa" style="position:absolute;left:530px;top:630px;color:var(--ink)">WATER</div>
+<div class="h2" id="nf" style="left:90px;top:880px">Water, not fat.<br>Not failure.</div>
+<div class="blob" id="bl" style="left:800px;top:-260px;width:520px;height:520px"></div>
+<div class="safe-strata"><span class="torn-11 strata1" style="top:40px;height:400px"></span><span class="torn-22 strata2" style="top:130px;height:300px"></span><span class="torn-33 strata3" style="top:220px;height:200px"></span></div>
+<div class="cap" id="cap">Period week? Sipi reads it<br>as water, not failure.</div>
+</div>
+<div class="fiber"></div><div class="grain"></div><div class="vig"></div>
+<audio id="sfx-s06-00" src="assets/sfx/focus.mp3" data-start="0.4" data-duration="0.6" data-track-index="2" data-volume="0.4"></audio><audio id="sfx-s06-01" src="assets/sfx/pop-soft.mp3" data-start="1.85" data-duration="0.3" data-track-index="3" data-volume="0.4"></audio><audio id="sfx-s06-02" src="assets/sfx/grow.mp3" data-start="2.4" data-duration="0.6" data-track-index="4" data-volume="0.35"></audio><audio id="sfx-s06-03" src="assets/sfx/pop-land.mp3" data-start="3.25" data-duration="0.31" data-track-index="5" data-volume="0.4"></audio>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({paused:true});
+tl.from("#k", {x:-30, opacity:0, duration:.3, ease:"steps(3)"}, 0.05);
+tl.from("#r", {scaleX:0, duration:.3, ease:"steps(3)"}, 0.15);
+tl.from("#cap", {y:24, opacity:0, duration:.3, ease:"steps(3)"}, 1.0);
+tl.fromTo("#ch", {filter:"blur(15px)"}, {filter:"blur(0px)", duration:1.2, ease:"steps(12)"}, 0.4);
+tl.from("#ch", {y:40, opacity:0, duration:.3, ease:"steps(3)"}, 0.3);
+tl.from("#bx", {opacity:0, scale:1.15, duration:.3, ease:"steps(3)"}, 1.8);
+tl.from("#wa", {clipPath:"inset(0 100% 0 0)", duration:.3, ease:"steps(3)"}, 2.0);
+tl.to("#trl", {attr:{"stroke-dashoffset":0}, duration:.9, ease:"steps(9)"}, 2.4);
+tl.from("#nf", {y:40, opacity:0, duration:.3, ease:"steps(3)"}, 3.2);
+tl.from("#bl", {scale:.6, duration:.3, ease:"steps(3)"}, 0.2);
+window.__timelines["s06"] = tl;
+</script></body></html>
