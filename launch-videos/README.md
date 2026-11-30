@@ -1,6 +1,6 @@
 # Sipi launch videos
 
-Five launch films for Sipi, one per visual style, plus the source for each.
+Three launch films for Sipi, one per visual style, plus the source for each.
 
 ## final/
 
@@ -9,8 +9,6 @@ Five launch films for Sipi, one per visual style, plus the source for each.
 | sipi-watercolor.mp4 | Watercolor Brush | 1:20 | voiceover, jacket redraw, scenes timed to the voice |
 | sipi-crayon.mp4 | Crayon Picture Book | 1:20 | same script and timing as the watercolor |
 | sipi-popup.mp4 | Paper Pop-up Book | first cut | no voiceover |
-| sipi-onetake.mp4 | onetake | first cut | no voiceover |
-| sipi-collage.mp4 | Collage B-roll | first cut | no voiceover |
 
 All are 1080x1920 (vertical, for Reels, Shorts and LinkedIn).
 
@@ -34,8 +32,6 @@ The voice is Kokoro TTS (`af_heart`), generated offline. To swap in a recorded v
 ## source/
 
 - `watercolor/`, `crayon/`, `popup/`: pages for the Lemo-Opuscar style library (`window.render(t)` contract), plus each film's `mix.py` score and foley.
-- `onetake/`: the onetake canvas comp.
-- `collage/`: the HyperFrames project (`build.py` writes the compositions).
 - `voiceover/`: the script (`lines.json`) and `plan.py`, which stretches each scene to fit its spoken line and writes `warp.json`.
 - `shared/`: foley helpers, the music refit for the longer timeline, and the loudness mux (-14 LUFS).
 

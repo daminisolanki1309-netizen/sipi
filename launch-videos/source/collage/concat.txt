@@ -1,7 +1,0 @@
-file 'renders/s01.mp4'
-file 'renders/s02.mp4'
-file 'renders/s03.mp4'
-file 'renders/s04.mp4'
-file 'renders/s05.mp4'
-file 'renders/s06.mp4'
-file 'renders/s07.mp4'
