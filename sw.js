@@ -1,6 +1,6 @@
 // Sipi offline support: keeps a copy of the app so it opens without a connection.
 // Your log itself lives in this phone's storage, not here.
-const V = "sipi-8";
+const V = "sipi-9";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 // Only a page carrying this tag is Sipi. A host's "Site not available" page, an error page or a
 // Wi-Fi login page is never saved over the copy on this phone.
