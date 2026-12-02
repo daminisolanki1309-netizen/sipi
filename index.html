@@ -513,7 +513,7 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
       </ul>
     </div>
   </details>
-  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 2 Dec 2026, 9:36 am</p>
+  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 2 Dec 2026, 10:40 am</p>
 </section>
 </main>
 <div class="scan" id="scan" hidden role="dialog" aria-modal="true" aria-labelledby="scanT">
@@ -850,7 +850,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.par
 const fmtD = (iso, o) => new Date(iso + "T12:00:00").toLocaleDateString("en-IN", o || { weekday: "short", day: "numeric", month: "short" });
 const short = (iso) => fmtD(iso, { day: "numeric", month: "short" });
 const uid = () => Math.random().toString(36).slice(2, 10);
-const BUILD = "20261202-093644"; // which build this page is, to spot a newer saved copy
+const BUILD = "20261202-104051"; // which build this page is, to spot a newer saved copy
 const clone = (o) => JSON.parse(JSON.stringify(o ?? null));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
@@ -2864,7 +2864,7 @@ function renderToday() {
   // today: Yesterday and a calendar; an earlier day: step back and forth (the banner has Back to today)
   $("#dnext").disabled = isToday; $("#dnext").hidden = isToday; $("#dprev").hidden = isToday; $("#dtoday").hidden = true; $("#dyday").hidden = !isToday; $("#dpick").max = todayISO(); $("#dpick").value = d;
   const b = [];
-  if (isToday && S.lib.revNote) b.push(`<div class="banner"><p><strong>Your log is more exact now.</strong> ${(S.lib.revNote.from || 0) >= 2 ? revLine(S.lib.revNote) : `Sipi's food numbers were corrected and the ${S.lib.revNote.days === 1 ? "day" : `${S.lib.revNote.days} days`} you'd logged were worked out again. ${esc(rotiLine(S.profile.roti || 40))}, and “wheat roti” or “mid banana” no longer add an extra item.`}</p><button class="btn sm pri" data-act="revok">OK</button>${S.prerev || (!DB && lsGet("sipi-prerev")) ? '<button class="btn sm ghost" data-act="revundo">Undo</button>' : ""}</div>`);
+  if (isToday && S.lib.revNote) b.push(`<div class="banner"><p><strong>Your log is more exact now.</strong> ${(S.lib.revNote.from || 0) >= 2 ? revLine(S.lib.revNote) : `Sipi's food numbers were corrected and the ${S.lib.revNote.days === 1 ? "day" : `${S.lib.revNote.days} days`} you'd logged were worked out again. ${esc(rotiLine(S.profile.roti || 40))}, and dishes like methi paratha or churi have their own numbers${S.lib.revNote.removed ? `. ${S.lib.revNote.removed} stray item${S.lib.revNote.removed > 1 ? "s" : ""} the old version added by mistake (like “Mid” for “mid banana”) ${S.lib.revNote.removed > 1 ? "are" : "is"} gone` : ""}.`}</p><button class="btn sm pri" data-act="revok">OK</button>${S.prerev || (!DB && lsGet("sipi-prerev")) ? '<button class="btn sm ghost" data-act="revundo">Undo</button>' : ""}</div>`);
   if (!isToday) b.push(`<div class="banner past"><p>You're filling in <strong>${esc(d === addDays(todayISO(), -1) ? "yesterday" : fmtD(d))}</strong>. Food, weight and period days all save to ${fmtD(d, { weekday: "long", day: "numeric", month: "long" })}. For a workout, pick the day in Train.</p><button class="btn sm" data-act="dtoday">Back to today</button></div>`);
   const logged = Object.values(S.days).filter((x) => (x.e && x.e.length) || x.wo || x.w).length;
   if (isToday && !INSIDE_CLAUDE && !logged && !lsGet("sipi-norestore")) b.push(`<div class="banner"><p><strong>Used Sipi before, at another address or in your browser?</strong> Bring your log here from a backup file.</p><button class="btn sm pri" data-act="pickrestore">Restore a backup</button><button class="btn sm ghost" data-act="norestore">I'm new</button></div>`);
@@ -3587,10 +3587,29 @@ Object.assign(ACT, VW_ACT);
 async function restoreFrom(text) {
   let o; try { o = JSON.parse(text); } catch { $("#impNote").textContent = "That file isn't a Sipi backup."; return; }
   if (!o || !["sipi", "recomp-thali"].includes(o.app) || !o.days) { $("#impNote").textContent = "That file isn't a Sipi backup."; return; }
-  S.profile = { ...DEF_PROFILE, ...(o.profile || {}) }; S.lib = { foods: [], meals: [], freq: {}, alias: {}, moves: [], ...(o.lib || {}) };
+  // added to what this copy already has, never over it: her foods, saved meals and days from both copies are kept
+  const ol = o.lib || {}, cl = S.lib || {}, was = ol.dbv || 0;
+  const uniq = (a, b, key) => { const seen = new Set(), out = []; for (const x of [...(a || []), ...(b || [])]) { const k = key(x); if (!seen.has(k)) { seen.add(k); out.push(x); } } return out; };
+  const freq = { ...(cl.freq || {}) }; for (const [k, v] of Object.entries(ol.freq || {})) freq[k] = Math.max(freq[k] || 0, v || 0);
+  S.profile = { ...DEF_PROFILE, ...(o.profile || {}) };
+  S.lib = { foods: [], meals: [], freq: {}, alias: {}, moves: [], ...cl, ...ol,
+    foods: uniq(ol.foods, cl.foods, (f) => f.id), meals: uniq(ol.meals, cl.meals, (m) => m.id || JSON.stringify(m)), moves: uniq(ol.moves, cl.moves, (m) => m.id || JSON.stringify(m)),
+    alias: { ...(cl.alias || {}), ...(ol.alias || {}) }, freq, dbv: DBV };
+  delete S.lib.revNote;
+  buildIndex();
+  // a backup from an older Sipi: its entries are worked out again with today's numbers, as the app would on opening (with Undo)
   const keys = Object.keys(o.days).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && o.days[k] && typeof o.days[k] === "object");
-  for (const k of keys) S.days[k] = { ...blankDay(k), ...o.days[k], d: k };
-  buildIndex(); refresh();
+  const before = {}, fixed = [], tally = { removed: 0, redone: 0 };
+  for (const k of keys) {
+    const raw = Array.isArray(o.days[k].e) ? o.days[k].e : [];
+    const rev = was < DBV && raw.length ? reviseDay(clone(raw), k, tally) : null;
+    const into = (list) => { const cur = S.days[k]; if (cur && Array.isArray(cur.e) && cur.e.length) { const ids = new Set(cur.e.map((x) => x.i)); return { ...blankDay(k), ...o.days[k], ...cur, e: [...cur.e, ...list.filter((x) => !ids.has(x.i))], d: k }; } return { ...blankDay(k), ...o.days[k], e: list, d: k }; };
+    if (rev) { before[k] = into(raw); fixed.push(k); }
+    S.days[k] = into(rev || raw);
+  }
+  S.revised = true;
+  if (fixed.length) { S.lib.revNote = { days: fixed.length, at: todayISO(), from: was, removed: tally.removed, redone: tally.redone }; S.prerev = before; if (!DB) lsSet("sipi-prerev", before); }
+  refresh();
   if (!DB) { save("all", null); $("#impNote").textContent = `Restored ${keys.length} day${keys.length === 1 ? "" : "s"}.`; return; }
   let n = 0;
   try {
