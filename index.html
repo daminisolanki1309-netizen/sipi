@@ -850,7 +850,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.par
 const fmtD = (iso, o) => new Date(iso + "T12:00:00").toLocaleDateString("en-IN", o || { weekday: "short", day: "numeric", month: "short" });
 const short = (iso) => fmtD(iso, { day: "numeric", month: "short" });
 const uid = () => Math.random().toString(36).slice(2, 10);
-const BUILD = "20261202-092444"; // which build this page is, to spot a newer saved copy
+const BUILD = "20261202-093116"; // which build this page is, to spot a newer saved copy
 const clone = (o) => JSON.parse(JSON.stringify(o ?? null));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
@@ -3714,11 +3714,12 @@ window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); INST
   } else if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     const had = !!navigator.serviceWorker.controller; let told = false, lastCheck = Date.now();
     const fresh = () => { if (told) return; told = true; toast("Sipi has a new version.", () => location.reload(), "Reload"); };
-    navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "sipi-updated") fresh(); });
+    // offer the reload only when the saved copy really is a different build from this page
+    // (a note can arrive late, or before the page is listening)
+    const checkCopy = () => caches.match("index.html").then((r) => r && r.text()).then((t) => { const m = t && t.match(/const BUILD = "([^"]+)"/); if (m && m[1] !== BUILD) fresh(); }).catch(() => {});
+    navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "sipi-updated") checkCopy(); });
     if (had) navigator.serviceWorker.addEventListener("controllerchange", fresh);
     navigator.serviceWorker.register("sw.js").catch(() => {});
-    // the saved copy got newer while this page was opening (the note can arrive before the page is listening)
-    const checkCopy = () => caches.match("index.html").then((r) => r && r.text()).then((t) => { const m = t && t.match(/const BUILD = "([^"]+)"/); if (m && m[1] !== BUILD) fresh(); }).catch(() => {});
     setTimeout(checkCopy, 6000);
     // a phone keeps the app open for days: when it comes back to the front, look for a new version (at most every 20 minutes)
     document.addEventListener("visibilitychange", () => {
