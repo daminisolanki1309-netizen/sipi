@@ -513,7 +513,7 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
       </ul>
     </div>
   </details>
-  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 2 Dec 2026</p>
+  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 2 Dec 2026, 9:36 am</p>
 </section>
 </main>
 <div class="scan" id="scan" hidden role="dialog" aria-modal="true" aria-labelledby="scanT">
@@ -850,7 +850,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.par
 const fmtD = (iso, o) => new Date(iso + "T12:00:00").toLocaleDateString("en-IN", o || { weekday: "short", day: "numeric", month: "short" });
 const short = (iso) => fmtD(iso, { day: "numeric", month: "short" });
 const uid = () => Math.random().toString(36).slice(2, 10);
-const BUILD = "20261202-093116"; // which build this page is, to spot a newer saved copy
+const BUILD = "20261202-093644"; // which build this page is, to spot a newer saved copy
 const clone = (o) => JSON.parse(JSON.stringify(o ?? null));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
