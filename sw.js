@@ -1,6 +1,6 @@
 // Sipi offline support: keeps a copy of the app so it opens without a connection.
 // Your log itself lives in this phone's storage, not here.
-const V = "sipi-10";
+const V = "sipi-11";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 // Only a page carrying this tag is Sipi. A host's "Site not available" page, an error page or a
 // Wi-Fi login page is never saved over the copy on this phone.
@@ -17,7 +17,8 @@ self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const files = [];
     for (const u of CORE) {
-      const res = await fetch(u, { cache: "reload" });
+      // asked for under this version's own address, so no copy held by the browser or the host's servers can stand in for it
+      const res = await fetch(u + (u.includes("?") ? "&" : "?") + "v=" + V, { cache: "reload" });
       if (!(await genuine(res, isPage(u), false))) throw new Error("not Sipi: " + u);
       files.push([u, res]);
     }
