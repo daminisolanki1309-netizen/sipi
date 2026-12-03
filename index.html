@@ -343,6 +343,26 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
 .qlinks{display:flex;gap:2px;flex-wrap:wrap;margin-top:6px}.qlinks .btn{padding-left:4px}
 .tag.est{background:var(--sun);color:#3d2a00}
 .estedit{margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--tealSoft)}.estedit .amt{margin-top:6px}.estedit input{max-width:110px}
+/* moving: games and walks */
+.mvrow .meta{white-space:normal}
+.slot.moves h3 small{font-weight:600}
+.mvcard .walkbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+.mvcard .walkon{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 12px}
+.mvcard .walkon p{flex:1 1 220px;margin:0}
+.mvq{margin-top:12px}
+.mvq b{display:block;margin-bottom:6px}
+.mvq .mvbtns{display:flex;gap:8px;flex-wrap:wrap}
+.mvbars{display:grid;gap:8px;margin-top:10px}
+.mvbar{display:grid;grid-template-columns:78px 1fr 70px;gap:8px;align-items:center;font-size:14px}
+.mvbar .lab{color:var(--mut)}
+.mvbar .v{text-align:right;font-weight:700}
+.mvbar .track{position:relative;display:flex;height:14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.mvbar .track i,.key{display:block;height:100%}
+.mvbar .track .walk,.key.walk{background:var(--c-veg,#9fd8b8)}
+.mvbar .track .game,.key.game{background:var(--c-grain,#f5d08a)}
+.mvbar .track .oth,.key.oth{background:var(--c-dairy,#bcd4f5)}
+.mvbar .mark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink,#16343a);opacity:.45}
+.key{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin:0 4px 0 10px}
 
 </style>
 </head>
@@ -410,6 +430,7 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
     <div class="card"><h3>Weight trend</h3><p class="sub" id="wsub"></p><div class="fig ch" id="chW"><svg aria-label="Weight trend chart"></svg></div><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="dots" style="width:20px;min-height:20px"> Show daily readings too</label></div>
     <div class="card"><h3>Food in and energy used</h3><p class="sub" id="esub"></p><div class="fig ch" id="chE"><svg aria-label="Energy chart"></svg></div></div>
     <div class="card"><h3>Waist, hips and bust</h3><p class="sub" id="msub"></p><div class="fig ch" id="chM"><svg aria-label="Measurements chart"></svg></div></div>
+    <div class="card" id="mvprog"></div>
     <div class="card"><h3>Glute strength</h3><p class="sub" id="gsub"></p><div class="fig ch" id="chG"><svg aria-label="Glute exercise progress chart"></svg></div></div>
   </div>
   <form class="card" id="mform" style="margin-top:16px">
@@ -480,7 +501,7 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
       <label class="f"><span>Height (cm)</span><input id="p_h" type="number" min="120" max="210" step="0.5"></label>
       <label class="f"><span>Start weight (kg)</span><input id="p_w" type="number" min="30" max="200" step="0.1"></label>
       <label class="f"><span>Sex (starting formula)</span><select id="p_sex"><option value="f">Female</option><option value="m">Male</option></select></label>
-      <label class="f" style="grid-column:1/-1"><span>Day-to-day activity (starting guess only)</span><select id="p_act"><option value="1.3">Mostly sitting, under 5,000 steps</option><option value="1.4">Desk or study + workouts, 5–8k steps</option><option value="1.55">On my feet a lot, 8–12k steps</option><option value="1.7">Very active, 12k+ steps</option></select></label>
+      <label class="f" style="grid-column:1/-1"><span>Day-to-day activity (starting guess only; walks and games you log count on top)</span><select id="p_act"><option value="1.3">Mostly sitting, under 5,000 steps</option><option value="1.4">Desk or study + workouts, 5–8k steps</option><option value="1.55">On my feet a lot, 8–12k steps</option><option value="1.7">Very active, 12k+ steps</option></select></label>
       <label class="f"><span>Your roti (g, cooked)</span><input id="p_roti" type="number" min="20" max="90" step="1"><small class="hint" id="rotihint"></small></label>
       <label class="f"><span>Your katori (ml)</span><input id="p_katori" type="number" min="80" max="300" step="10"></label>
       <label class="f" style="grid-column:1/-1"><span>Training equipment</span><select id="p_phase"><option value="0">Bodyweight for now</option><option value="1">Bands + dumbbells</option></select></label>
@@ -516,7 +537,7 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
       </ul>
     </div>
   </details>
-  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 2 Dec 2026, 11:02 am</p>
+  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 3 Dec 2026, 12:17 pm</p>
 </section>
 </main>
 <div class="scan" id="scan" hidden role="dialog" aria-modal="true" aria-labelledby="scanT">
@@ -558,7 +579,8 @@ const ENGINE = (() => {
     return noisy;
   }
 
-  // days: [{d, kcal (number, or null when not logged / partial), w (number|null), period (bool)}]
+  // days: [{d, kcal (number, or null when not logged / partial), w (number|null), period (bool), act (kcal used by logged activity, optional)}]
+  // With activity logged, E is the everyday expenditure; each day's logged activity is added on top of it.
   // opts: {E0, W0, until}
   function run(days, opts) {
     const byDay = new Map(days.map((x) => [x.d, x]));
@@ -599,7 +621,7 @@ const ENGINE = (() => {
       series.push({ d, W, E, sW: Math.sqrt(P[0][0]), sE: Math.sqrt(P[1][1]), I, inferred, w: x.w ?? null, noisy: noisy.has(d) });
       // 3) predict tomorrow morning
       const a = -1 / RHO;
-      W = W + (I - E) / RHO;
+      W = W + (I - E - (x.act || 0)) / RHO;
       const p00 = P[0][0] + 2 * a * P[0][1] + a * a * P[1][1] + (inferred ? Q_W_GAP : Q_W_LOG);
       const p01 = P[0][1] + a * P[1][1];
       const p11 = P[1][1] + Q_E;
@@ -853,7 +875,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.par
 const fmtD = (iso, o) => new Date(iso + "T12:00:00").toLocaleDateString("en-IN", o || { weekday: "short", day: "numeric", month: "short" });
 const short = (iso) => fmtD(iso, { day: "numeric", month: "short" });
 const uid = () => Math.random().toString(36).slice(2, 10);
-const BUILD = "20261202-110259"; // which build this page is, to spot a newer saved copy
+const BUILD = "20261203-121751"; // which build this page is, to spot a newer saved copy
 const clone = (o) => JSON.parse(JSON.stringify(o ?? null));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
@@ -2191,7 +2213,7 @@ function dayKcalForEngine(day) {
   return k;
 }
 function runEngine() {
-  const arr = Object.values(S.days).map((d) => ({ d: d.d, kcal: dayKcalForEngine(d), w: d.w ?? null, period: !!d.per }));
+  const arr = Object.values(S.days).map((d) => ({ d: d.d, kcal: dayKcalForEngine(d), w: d.w ?? null, period: !!d.per, act: moveKcal(d) }));
   const E0 = initialE();
   const out = ENGINE.run(arr, { E0, W0: S.profile.w, until: todayISO() });
   const s = out.series; const last7 = s.slice(-7);
@@ -2611,6 +2633,231 @@ const VW_ACT = {
   },
 };
 
+// ---------- moving: games, walks and other activity, by time ----------
+// MET values from the 2024 Adult Compendium of Physical Activities (pacompendium.com), Compendium code in each row.
+// Calories are her own: the energy above rest, (MET − 1) × her resting rate per hour (Mifflin–St Jeor), as the 2024 Compendium
+// suggests for individual estimates. On a day she moves, half of that goes onto the day's food plan (estimates run high, and
+// her activity setting already counts a little everyday walking); the trend maths counts all of it.
+// [id, name, MET, code, minutes when none are said, words, needs a time to count (the word can mean something else)]
+const ACTS = [
+  ["badminton_match", "Badminton match", 7.0, "15020", 60, "badminton match|competitive badminton|badminton tournament|badminton competition"],
+  ["badminton", "Badminton", 5.5, "15030", 60, "badminton|badmintan|badminten|badmington|badmindon|batminton|shuttle|shuttlecock|shuttle cock"],
+  ["walk_brisk", "Brisk walk", 4.8, "17200", 30, "brisk walk|brisk walking|briskly walked|fast walk|fast walking|power walk|power walking|tez walk|tez chalna|speed walk|speed walking"],
+  ["walk_slow", "Slow walk", 2.8, "17152", 30, "slow walk|slow walking|stroll|strolling|strolled|leisure walk|leisurely walk|light walk|tehelna|tahalna|tehla|tahla|tehli|tahli|chahal kadmi|chehal kadmi"],
+  ["walk", "Walk", 3.8, "17190", 30, "walk|walks|walked|walking|morning walk|evening walk|night walk|after dinner walk|post dinner walk|sair|saer|footsteps|steps"],
+  ["walk", "Walk", 3.8, "17190", 30, "chala|chali|chalna|chal|ghooma|ghoomi|ghumi|ghuma|ghoomne|ghumne", true],
+  ["hike", "Hike / trek", 5.3, "17082", 60, "hike|hiking|hiked|trek|trekking|trekked"],
+  ["stairs", "Stair climbing", 6.8, "17131", 10, "stair climbing|stairs|staircase|seedhiyan|sidhiyan|sidiyan|seedhi|sidhi"],
+  ["jog", "Jog / run", 7.5, "12020", 20, "jog|jogging|jogged"],
+  ["jog", "Jog / run", 7.5, "12020", 20, "run|running|ran|dauda|daudi|daud", true],
+  ["cycle", "Cycling", 5.8, "01019", 30, "cycling|cycle ride|cycled|bicycle|bicycling|biking|bike ride|cycle"],
+  ["swim", "Swimming", 6.0, "18310", 30, "swimming|swim|swam"],
+  ["surya", "Surya namaskar", 3.5, "02180", 15, "surya namaskar|suryanamaskar|surya namaskaar|sun salutations|sun salutation"],
+  ["yoga", "Yoga", 2.3, "02175", 30, "yoga"],
+  ["zumba", "Zumba / aerobics", 6.5, "02310", 45, "zumba|aerobics|aerobic class"],
+  ["dance", "Dance", 5.0, "03033", 30, "dance|dancing|danced|garba|dandiya|bhangra"],
+  ["dance", "Dance", 5.0, "03033", 30, "nach|naach|nacha|nachi", true],
+  ["skip", "Skipping rope", 11.8, "15551", 10, "skipping rope|skip rope|skipping|jump rope|jumping rope|rope skipping|rassi kood|rassi koodna"],
+  ["tt", "Table tennis", 4.0, "15660", 45, "table tennis|ping pong"],
+  ["tt", "Table tennis", 4.0, "15660", 45, "tt", true],
+  ["tennis", "Tennis", 6.8, "15675", 60, "lawn tennis|tennis"],
+  ["cricket", "Cricket", 4.8, "15150", 60, "cricket"],
+  ["football", "Football", 7.0, "15610", 60, "football|soccer"],
+  ["basketball", "Basketball", 7.5, "15055", 45, "basketball"],
+  ["volleyball", "Volleyball", 3.0, "15720", 45, "volleyball|throwball"],
+  ["squash", "Squash", 7.3, "15652", 45, "squash", true],
+  ["pilates", "Pilates", 2.8, "02105", 30, "pilates"],
+  ["gym", "Gym / weights", 3.5, "02054", 45, "weight training|weightlifting|strength training", false],
+  ["gym", "Gym / weights", 3.5, "02054", 45, "gym|weights|lifting", true],
+].map(([id, n, met, code, min, words, needTime]) => ({ id, n, met, code, min, needTime: !!needTime, re: new RegExp(`\\b(?:${words.split("|").sort((a, b) => b.length - a.length).map((w) => w.replace(/ /g, "\\s+")).join("|")})\\b`, "i") }));
+const ACT_BY = {}; for (const a of ACTS) if (!ACT_BY[a.id]) ACT_BY[a.id] = a;
+// a walk's pace: km an hour and steps a minute (both rough), by kind
+const PACE = { walk_slow: [3.5, 95], walk: [5.0, 110], walk_brisk: [6.0, 125] };
+const isWalk = (id) => id in PACE;
+const EAT_BACK = 0.5;
+
+const WORDN = { one: 1, two: 2, three: 3, four: 4, five: 5, ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5 };
+// minutes said in a phrase: "2 hrs", "1.5 hours", "1 hr 30 min", "1h30", "45 mins", "2-2.5 hrs", "dedh ghanta", "6 to 8" (a time range)
+function minutesIn(t) {
+  t = " " + String(t).toLowerCase().replace(/½/g, ".5").replace(/\b(one|two|three|four|five|ek|do|teen|chaar|char|paanch)\b(?=\s*(?:and\s+a\s+half\s+)?(?:h|hr|hrs|hour|hours|ghanta|ghante)\b)/g, (m) => WORDN[m])
+    .replace(/(\d)\s+and\s+a?\s*half\b/g, "$1.5") + " ";
+  const H = "(?:h|hr|hrs|hour|hours|ghanta|ghante|ghanty|ghnta)", M = "(?:m|min|mins|minute|minutes|mint|mints|minat)";
+  const n = "(\\d+(?:\\.\\d+)?)";
+  let m;
+  if ((m = t.match(/\b(an?|one)\s+hour\s+and\s+a\s+half\b|\bdedh\s+ghant[ae]\b|\bderh\s+ghant[ae]\b/))) return 90;
+  if ((m = t.match(/\bdhai\s+ghant[ae]\b|\bdhaai\s+ghant[ae]\b|\bdhaayi\s+ghant[ae]\b/))) return 150;
+  if ((m = t.match(/\bsava\s+ghant[ae]\b/))) return 75;
+  if ((m = t.match(/\bpaune\s+ghant[ae]\b/))) return 45;
+  if ((m = t.match(/\bhalf\s+(?:an\s+)?hour\b|\baa?dh[ae]\s+ghant[ae]\b/))) return 30;
+  if ((m = t.match(/\bquarter\s+(?:of\s+an\s+)?hour\b/))) return 15;
+  if ((m = t.match(/\bcouple\s+of\s+hours\b/))) return 120;
+  if ((m = t.match(new RegExp(`${n}\\s*(?:-|–|to|or)\\s*${n}\\s*${H}\\b`)))) return ((+m[1] + +m[2]) / 2) * 60;
+  if ((m = t.match(new RegExp(`${n}\\s*${H}\\s*(?:and\\s*)?(\\d+)\\s*${M}\\b`)))) return +m[1] * 60 + +m[2];
+  if ((m = t.match(/\b(\d+)h(\d{1,2})\b/))) return +m[1] * 60 + +m[2];
+  if ((m = t.match(new RegExp(`${n}\\s*${H}\\b`)))) return +m[1] * 60;
+  if ((m = t.match(/\b(an|one)\s+hour\b/))) return 60;
+  if ((m = t.match(new RegExp(`${n}\\s*(?:-|–|to|or)\\s*${n}\\s*${M}\\b`)))) return (+m[1] + +m[2]) / 2;
+  if ((m = t.match(new RegExp(`${n}\\s*${M}\\b`)))) return +m[1];
+  return null;
+}
+// "6 to 8", "6:30-8", "5 se 7 baje": a stretch of the clock
+function clockSpan(t) {
+  const m = String(t).toLowerCase().match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:am|pm|baje)?\s*(?:-|–|to|till|until|se)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:am|pm|baje)?\b(?!\s*(?:rounds?|laps?|reps?|times|sets?|km|kms|steps|games?|match(?:es)?|min|mins|minutes?|h|hrs?|hours?|ghant\w*|kg|g|gm|grams?|pieces?|roti|rotis))/);
+  if (!m) return null;
+  const a = +m[1] * 60 + (+m[2] || 0); let b = +m[3] * 60 + (+m[4] || 0);
+  if (+m[1] > 24 || +m[3] > 24) return null;
+  if (b <= a) b += 12 * 60;
+  const d = b - a; return d >= 10 && d <= 300 ? d : null;
+}
+const stepsIn = (t) => { const m = String(t).toLowerCase().replace(/,(?=\d{3}\b)/g, "").match(/\b(\d+(?:\.\d+)?)\s*(k)?\s*(?:steps|kadam)\b/); return m ? Math.round(+m[1] * (m[2] ? 1000 : 1)) : null; };
+const kmIn = (t) => { const m = String(t).toLowerCase().match(/\b(\d+(?:\.\d+)?)\s*(?:km|kms|kilometers?|kilometres?)\b/); return m ? +m[1] : null; };
+
+// words around an activity that say nothing about food
+const MOVE_FILL = new Set(("played play playing plays did do done went go going gone had have took take taking for a an the my some around about approx approximately almost nearly over with " +
+  "friends friend family mom dad mummy papa didi bhaiya sister brother cousin cousins outside outdoor outdoors park garden terrace court ground society colony gali road beach " +
+  "evening morning night afternoon today tonight after before post pre khela kheli khele khelne gaya gayi gaye gya gyi kiya ki ka ke mein me par pe se tak lagaya lagayi lagaye " +
+  "maara maari kar karke kari kara hua hui nice good great long short quick little bit session sessions game games round rounds lap laps total just only also then phir baje " +
+  "at from to till until am pm and aur to").split(" "));
+// food or not: does what's left name anything to eat?
+const foodLeft = (t) => { const r = parseText(t, 0); return r.items.length > 0; };
+function readMove(chunk) {
+  const low = " " + chunk.toLowerCase() + " ";
+  const hit = ACTS.find((a) => a.re.test(low)); if (!hit) return null;
+  let min = minutesIn(low); const st = isWalk(hit.id) ? stepsIn(low) : null, km = isWalk(hit.id) ? kmIn(low) : null;
+  if (min == null) min = clockSpan(low.replace(/\b\d+(?:\.\d+)?\s*(?:k\s*)?(?:steps|kadam|km|kms|kilomet\w*)\b/g, " "));
+  const said = min != null || st != null || km != null;
+  if (hit.needTime && !said) return null; // "squash", "run", "gym" alone may be about food
+  // what's left once the activity, its time and the filler words are gone
+  const left = low.replace(hit.re, " ").replace(/\b\d+(?:\.\d+)?\s*(?:k\s*)?(?:steps|kadam|km|kms|kilomet\w*|h|hr|hrs|hours?|ghant\w*|m|min|mins|minutes?|mints?|minat)\b/g, " ")
+    .replace(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|baje)?\s*(?:-|–|to|till|until|se)\s*\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|baje)?\b/g, " ")
+    .replace(/\b(?:half|an?|one|quarter|couple|of|hour|dedh|derh|dhai|dhaai|dhaayi|sava|paune|aadha|adha|aadhe)\b/g, " ").replace(/[^a-z\s]/g, " ")
+    .split(/\s+/).filter((w) => w && !MOVE_FILL.has(w) && !(typeof STOP !== "undefined" && STOP.has(w))).join(" ");
+  // no time said and food named: "chai after walk" is chai; "yoga bar" is a protein bar's brand, so the words stay together
+  if (left && foodLeft(left) && !said) return { foodOnly: parseText(chunk, 0).items.some((it) => hit.re.test(String(it.n || "").toLowerCase())) ? chunk : left };
+  if (min == null && st != null) min = Math.round(st / PACE[hit.id][1]);
+  if (min == null && km != null) min = Math.round((km / PACE[hit.id][0]) * 60);
+  return { id: hit.id, min: Math.round(min != null ? min : hit.min), guessed: !said, st, km, food: left && foodLeft(left) ? left : "" };
+}
+// the moves in what she typed, and the rest for the food reader
+function takeMoves(text) {
+  // "two and a half hours", "1 hr and 30 min" are one time, not two things
+  text = String(text).replace(/\b(an?|one)\s+hour\s+and\s+a\s+half\b/gi, "1.5 hours")
+    .replace(/\b(\d+(?:\.\d+)?|one|two|three|four|five)\s+and\s+(?:a\s+)?half\b/gi, (m, n) => (WORDN[n.toLowerCase()] || n) + ".5")
+    .replace(/\b(\d+)\s*(h|hr|hrs|hours?)\s+and\s+(\d+)\s*(m|min|mins|minutes?)\b/gi, "$1 $2 $3 $4");
+  const parts = String(text).split(/(,|;|\n|\s\+\s|&|\band\b|\baur\b|\bthen\b|\bphir\b)/i);
+  const moves = []; let rest = "";
+  for (let i = 0; i < parts.length; i += 2) {
+    const chunk = parts[i] || "", sep = parts[i + 1] || "";
+    const mv = chunk.trim() ? readMove(chunk) : null;
+    if (mv && mv.foodOnly) { rest += mv.foodOnly + ", "; continue; }
+    if (mv) { moves.push(mv); if (mv.food) rest += mv.food + ", "; continue; }
+    rest += chunk + (/[,;\n]/.test(sep) ? sep : sep ? ` ${sep} ` : "");
+  }
+  rest = rest.replace(/^(?:\s*(?:,|;|&|\+|and|aur|then|phir)\s*)+|(?:\s*(?:,|;|&|\+|and|aur|then|phir)\s*)+$/gi, "").replace(/(?:\s*,\s*){2,}/g, ", ").trim();
+  return { moves, rest };
+}
+
+// her resting energy an hour, from her profile and latest weight
+function restPerHour() {
+  const p = S.profile || {}, eng = S.eng;
+  const ws = Object.values(S.days || {}).filter((d) => d && d.w).sort((a, b) => (a.d < b.d ? 1 : -1));
+  const w = (eng && eng.Wnow) || (ws.length ? ws[0].w : p.w) || 55;
+  const bmr = 10 * w + 6.25 * (p.h || 157.5) - 5 * (p.age || 23) + (p.sex === "m" ? 5 : -161);
+  return bmr / 24;
+}
+function moveEntry(id, min, extra = {}) {
+  const a = ACT_BY[id] || ACT_BY.walk; min = Math.max(1, Math.round(min));
+  return { i: uid(), id: a.id, n: a.n, min, met: a.met, k: Math.round((a.met - 1) * restPerHour() * (min / 60)), ...(extra.st ? { st: extra.st } : {}), ...(extra.km ? { km: extra.km } : {}) };
+}
+const resize = (a, min) => { const b = moveEntry(a.id, min); return { ...a, min: b.min, k: b.k, st: a.st && a.min ? Math.round((a.st * b.min) / a.min) : a.st, km: a.km && a.min ? r1((a.km * b.min) / a.min) : a.km }; };
+const movesOf = (day) => (day && Array.isArray(day.act) ? day.act : []);
+const moveKcal = (day) => movesOf(day).reduce((s, a) => s + (a.k || 0), 0);
+const moveBonus = (day) => Math.round((moveKcal(day) * EAT_BACK) / 10) * 10;
+// the day's plan: the week's target, plus half of what moving used
+function planFor(day) { const t = currentTarget(); const b = moveBonus(day); return b ? { ...t, k: t.k + b, bonus: b } : t; }
+const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`; };
+function walkNumbers(a) {
+  if (!isWalk(a.id)) return "";
+  const [kmh, spm] = PACE[a.id]; const km = a.km || (kmh * a.min) / 60, st = a.st || spm * a.min;
+  return `about ${km < 10 ? km.toFixed(1) : Math.round(km)} km · ${nf(Math.round(st / 100) * 100)} steps`;
+}
+function moveRow(a, kind) {
+  const show = S.profile.show || "both", open = kind === "mp" || S.sel === a.i;
+  const meta = [fmtMin(a.min), walkNumbers(a), show === "both" ? `about ${nf(a.k)} kcal used` : "", a.guessed && kind === "mp" ? "no time given, so this is a usual length: change it below" : ""].filter(Boolean).join(" · ");
+  const x = kind === "me" ? `<button type="button" class="xdel" data-act="mvdel" data-id="${esc(a.i)}" aria-label="Remove ${esc(a.n)}" title="Remove">✕</button>` : "";
+  return `<div class="row mvrow${kind === "me" ? " tap" : ""}" ${kind === "me" ? `data-act="sel" data-id="${esc(a.i)}" aria-expanded="${open}" tabindex="0"` : ""}><div><div class="nm">${esc(a.n)}</div><div class="meta">${esc(meta)}</div></div><div class="kc"></div>${x}</div>
+  ${open ? `<div class="ctl"><button type="button" class="btn sm ic" data-act="${kind}dec" data-id="${esc(a.i)}" aria-label="15 minutes less">−</button><button type="button" class="btn sm ic" data-act="${kind}inc" data-id="${esc(a.i)}" aria-label="15 minutes more">+</button><span class="hint">15 min a tap</span>${kind === "mp" ? `<button type="button" class="btn sm ghost" data-act="mpdel" data-id="${esc(a.i)}">Remove</button>` : ""}</div>` : ""}`;
+}
+// Today: what she did, between the meals and the day card
+function movesBlock(day) {
+  const ms = movesOf(day); if (!ms.length) return "";
+  const show = S.profile.show || "both", k = moveKcal(day), b = moveBonus(day), mins = ms.reduce((s, a) => s + a.min, 0);
+  return `<div class="slot moves"><h3>Moving <small>${fmtMin(mins)}${show === "both" ? ` · about ${nf(k)} kcal used` : ""}</small></h3><div class="card" style="margin-top:8px;padding:4px 14px">${ms.map((a) => moveRow(a, "me")).join("")}</div>
+  ${show === "both" && b ? `<p class="hint" style="margin-top:6px">Today's food plan has ${nf(b)} kcal more for it.</p>` : ""}</div>`;
+}
+
+// the walk timer: start when she sets off, stop when she's back (it keeps time with Sipi closed)
+const walkAt = () => (S.lib && S.lib.walkAt) || null;
+function walkClock() { const t = walkAt(); return t ? fmtMin(Math.max(0, (Date.now() - t) / 60000)) : ""; }
+setInterval(() => { if (!walkAt()) return; document.querySelectorAll("[data-walkclock]").forEach((el) => { el.textContent = walkClock(); }); }, 20000);
+
+// a week of moving, for Train and Progress
+function weekMoves(end) {
+  const out = { walk: 0, games: 0, other: 0, k: 0, km: 0, st: 0, days: 0, by: {} };
+  for (let i = 0; i < 7; i++) {
+    const ms = movesOf(S.days[addDays(end, -i)]); if (ms.length) out.days++;
+    for (const a of ms) {
+      out.k += a.k || 0; out.by[a.n] = (out.by[a.n] || 0) + a.min;
+      if (isWalk(a.id)) { const [kmh, spm] = PACE[a.id]; out.walk += a.min; out.km += a.km || (kmh * a.min) / 60; out.st += a.st || spm * a.min; }
+      else if (/^(badminton|tt|tennis|cricket|football|basketball|volleyball|squash)/.test(a.id)) out.games += a.min; else out.other += a.min;
+    }
+  }
+  return out;
+}
+const QUICK = [["badminton", [60, 90, 120, 150]], ["walk", [15, 30, 45, 60]]];
+const shortMin = (m) => (m % 60 === 30 && m > 60 ? `${Math.floor(m / 60)}½ h` : m % 60 === 0 ? `${m / 60} h` : `${m} min`);
+function moveCard() {
+  const today = todayISO(), w = weekMoves(today), on = walkAt(), show = S.profile.show || "both";
+  const quick = QUICK.map(([id, mins]) => `<div class="mvq"><b>${esc(ACT_BY[id].n)}</b><span class="mvbtns">${mins.map((m) => `<button type="button" class="btn sm" data-act="mvq" data-id="${id}" data-min="${m}" aria-label="${esc(ACT_BY[id].n)}, ${fmtMin(m)}">${shortMin(m)}</button>`).join("")}</span></div>`).join("");
+  const timer = on ? `<div class="walkon"><p><b>Walking since ${esc(new Date(on).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</b> · <span data-walkclock>${esc(walkClock())}</span> so far</p><button type="button" class="btn pri" data-act="walkstop">I'm back: save the walk</button><button type="button" class="btn ghost sm" data-act="walkcancel">Cancel</button></div>`
+    : `<button type="button" class="btn pri" data-act="walkstart">Start a walk</button><span class="hint">Tap when you set off and again when you're back. It keeps time with Sipi closed.</span>`;
+  const sum = [w.walk ? `walks ${fmtMin(w.walk)} (about ${w.km.toFixed(1)} km, ${nf(Math.round(w.st / 100) * 100)} steps)` : "", w.games ? `games ${fmtMin(w.games)}` : "", w.other ? `other ${fmtMin(w.other)}` : ""].filter(Boolean).join(" · ");
+  return `<div class="card mvcard" style="margin-top:16px"><h3>Out and about</h3><p class="sub" style="margin-top:4px">Games and walks count too. Log them here, or type them with your food on Today: “badminton 2 hrs”, “walk 40 min”, “cycling 30 min”.</p>
+    <div class="walkbox">${timer}</div>${quick}
+    <p class="hint" style="margin-top:10px">${sum ? `Last 7 days: ${esc(sum)}${show === "both" ? ` · about ${nf(w.k)} kcal used` : ""}.` : "Nothing logged in the last 7 days yet."}</p></div>`;
+}
+// Progress: minutes a week, the last 4 weeks
+function movingCard() {
+  const today = todayISO(), weeks = [3, 2, 1, 0].map((k) => ({ end: addDays(today, -7 * k), ...weekMoves(addDays(today, -7 * k)) }));
+  const top = Math.max(180, ...weeks.map((w) => (w.walk + w.games + w.other) * 1.1));
+  const bars = weeks.map((w, i) => { const tot = w.walk + w.games + w.other; return `<div class="mvbar"><span class="lab">${i === 3 ? "This week" : `${fmtD(addDays(w.end, -6), { day: "numeric", month: "short" })}`}</span><span class="track"><i class="walk" style="width:${(w.walk / top) * 100}%"></i><i class="game" style="width:${(w.games / top) * 100}%"></i><i class="oth" style="width:${(w.other / top) * 100}%"></i><b class="mark" style="left:${(150 / top) * 100}%"></b></span><span class="v">${tot ? fmtMin(tot) : "–"}</span></div>`; }).join("");
+  const now = weeks[3], tot = now.walk + now.games + now.other;
+  return `<h3>Out and about</h3><p class="sub">${tot ? `${fmtMin(tot)} of walks and games in the last 7 days${now.walk ? `, with about ${now.km.toFixed(1)} km walked` : ""}. The WHO suggests 150–300 minutes of moderate activity a week; the line marks 150.` : "Walks and games you log show here, week by week. The WHO suggests 150–300 minutes of moderate activity a week."}</p>
+    <div class="mvbars">${bars}</div><p class="hint" style="margin-top:6px"><i class="key walk"></i>walks <i class="key game"></i>games <i class="key oth"></i>other</p>`;
+}
+
+const MOVE_ACT = {
+  mvq: (b) => { const a = moveEntry(b.dataset.id, +b.dataset.min); const day = todayISO(); mutateDay(day, (d) => { d.act = [...movesOf(d), a]; }, `Added ${a.n.toLowerCase()}, ${fmtMin(a.min)}`); react(pearlsOf(getDay(day)), "move"); },
+  walkstart: () => { S.lib.walkAt = Date.now(); saveLib(); render(); toast("Walk started. Tap “I'm back” when you're home."); },
+  walkcancel: () => { delete S.lib.walkAt; saveLib(); render(); },
+  walkstop: () => {
+    const t = walkAt(); if (!t) return; const min = Math.round((Date.now() - t) / 60000); delete S.lib.walkAt; saveLib();
+    if (min < 1) { render(); toast("That was under a minute, so nothing was saved."); return; }
+    // a walk left running for hours is most likely a forgotten timer: it goes to the preview to check before saving
+    S.date = todayISO(); S.view = "today";
+    S.pending = { items: [], unknown: [], notes: min > 180 ? ["That's a long walk. If the timer kept running after you got back, change the time with − before adding."] : [], slot: S.slot, moves: [{ ...moveEntry("walk", min), guessed: false }] };
+    render(); window.scrollTo(0, 0);
+  },
+  mpdec: (b) => stepMove(b.dataset.id, -15, true), mpinc: (b) => stepMove(b.dataset.id, 15, true),
+  mpdel: (b) => { const P = S.pending; if (!P) return; P.moves = (P.moves || []).filter((a) => a.i !== b.dataset.id); if (!P.items.length && !P.moves.length && !(P.unknown || []).length) S.pending = null; renderPreview(); },
+  medec: (b) => stepMove(b.dataset.id, -15, false), meinc: (b) => stepMove(b.dataset.id, 15, false),
+  mvdel: (b) => { const id = b.dataset.id, a = movesOf(getDay(S.date)).find((x) => x.i === id); mutateDay(S.date, (d) => { d.act = movesOf(d).filter((x) => x.i !== id); }, a ? `Removed ${a.n.toLowerCase()}` : "Removed"); },
+};
+function stepMove(id, by, pending) {
+  if (pending) { const P = S.pending; if (!P) return; P.moves = (P.moves || []).map((a) => (a.i === id ? { ...resize(a, Math.max(5, a.min + by)), guessed: false } : a)); renderPreview(); return; }
+  mutateDay(S.date, (d) => { d.act = movesOf(d).map((a) => (a.i === id ? resize(a, Math.max(5, a.min + by)) : a)); });
+}
+
 const sessions = () => Object.values(S.days).filter((d) => d.wo && d.wo.s).sort((a, b) => (a.d < b.d ? -1 : 1));
 function nextSession() {
   const h = sessions().filter((d) => d.d <= todayISO());
@@ -2880,7 +3127,7 @@ function render() {
 }
 const shortName = (n) => n.split(/[,(]/)[0].replace(/ \/ .*/, "").trim();
 function renderToday() {
-  const d = S.date, isToday = d === todayISO(), day = getDay(d), tot = totals(day), tgt = currentTarget(), show = S.profile.show || "both";
+  const d = S.date, isToday = d === todayISO(), day = getDay(d), tot = totals(day), tgt = planFor(day), show = S.profile.show || "both";
   $("#dlabel").textContent = isToday ? "Today" : d === addDays(todayISO(), -1) ? "Yesterday" : fmtD(d);
   const cyc = cycleInfo(d);
   $("#dsub").innerHTML = [fmtD(d, { weekday: "long", day: "numeric", month: "long" }), cyc ? `cycle day ${cyc.day}` : ""].filter(Boolean).map((x) => `<span style="white-space:nowrap">${esc(x)}</span>`).join(" · ");
@@ -2899,6 +3146,8 @@ function renderToday() {
   if (isToday && !INSIDE_CLAUDE && logged >= 5 && (!lastBk || lastBk < addDays(d, -21)) && !(snooze && snooze > d)) b.push(`<div class="banner"><p><strong>Save a backup?</strong> Your log lives only on this phone. One tap keeps a copy in Files, Drive or WhatsApp.</p><button class="btn sm pri" data-act="export">Save a backup</button><button class="btn sm ghost" data-act="bklater">Later</button></div>`);
   const ns = nextSession();
   if (isToday && !ns.doneToday && ns.gap >= 2) b.push(`<div class="banner"><p>Workout day? Your next mix from your videos is ready. Twenty minutes counts too.</p><button class="btn sm" data-act="tab" data-v="train">Open</button></div>`);
+  // a walk under way comes first: it's what she's in the middle of
+  if (isToday && walkAt()) b.unshift(`<div class="banner"><p><strong>Walk under way</strong> since ${esc(new Date(walkAt()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))} · <span data-walkclock>${esc(walkClock())}</span> so far.</p><button class="btn sm pri" data-act="walkstop">I'm back</button><button class="btn sm ghost" data-act="walkcancel">Cancel</button></div>`);
   $("#banners").innerHTML = b.slice(0, 1).join("");
   drawSea();
   // pearls, gentle numbers, what Moti says and what she might find next
@@ -2908,7 +3157,7 @@ function renderToday() {
   let g = "";
   if (show !== "none") g += `<span class="pill"><b>${r0(tot.p)}</b> g protein</span>`;
   if (show === "both") g += `<span class="pill"><b>${nf(tot.k)}</b> kcal so far <span class="soft">· ${left >= 0 ? `about ${nf(left)} left` : "a fuller day, and that's okay"}</span></span>`;
-  if (show === "both" && day.e.length) g += `<details class="more"><summary>More detail</summary>${r0(tot.c)} g carbs · ${r0(tot.f)} g fat · ${r0(tot.fb)} g fibre · plan ${nf(tgt.k)} kcal, ${tgt.p} g protein</details>`;
+  if (show === "both" && day.e.length) g += `<details class="more"><summary>More detail</summary>${r0(tot.c)} g carbs · ${r0(tot.f)} g fat · ${r0(tot.fb)} g fibre · plan ${nf(tgt.k)} kcal${tgt.bonus ? ` (${nf(tgt.bonus)} of it for moving)` : ""}, ${tgt.p} g protein</details>`;
   $("#gentle").innerHTML = g; $("#gentle").hidden = !g;
   const said = motiSays(day, isToday), bub = $("#bubble");
   const sayKey = friendName() + "|" + said;
@@ -2938,6 +3187,7 @@ function renderToday() {
     const t = es.reduce((a, x) => ({ k: a.k + x.k, p: a.p + x.p }), { k: 0, p: 0 });
     html += `<div class="slot"><h3>${n} <small>${show === "both" ? `${nf(t.k)} kcal · ` : ""}${show !== "none" ? `${r0(t.p)} g protein` : ""}</small><span class="acts"><button type="button" class="btn sm ghost" data-act="savemeal" data-i="${i}">Save as meal</button><button type="button" class="btn sm ghost" data-act="delmeal" data-i="${i}">Remove meal</button></span></h3><div class="card" style="margin-top:8px;padding:4px 14px">${es.map((e) => entryRow(e, "e")).join("")}</div></div>`;
   });
+  html += movesBlock(day);
   if (html && !lsGet("sipi-xused")) html += `<p class="hint" style="margin-top:8px">✕ removes an item, Remove meal clears that meal. Undo brings it back. Tap an item to change the amount.</p>`;
   $("#log").innerHTML = html || `<p class="empty" style="margin-top:14px">Nothing logged ${isToday ? "yet today" : "for this day"}, and that's fine. Tap a food above or type your meal.</p>`;
   // day card
@@ -3013,9 +3263,11 @@ function renderPreview() {
   const focused = document.activeElement && document.activeElement.id === "findIn" ? document.activeElement.selectionStart : null;
   let h = "";
   if (P) {
-    const t = P.items.reduce((a, x) => ({ k: a.k + x.k, p: a.p + x.p }), { k: 0, p: 0 });
-    h += `<h3 style="font-size:18px">Add to ${SLOTS[P.slot]}${S.date !== todayISO() ? `, ${esc(dayWord(S.date))}` : ""}${P.items.length ? `: ${show === "both" ? `${nf(t.k)} kcal · ` : ""}${show !== "none" ? `${r0(t.p)} g protein` : ""}` : ""}</h3>
-    ${P.items.map((e) => entryRow(e, "p")).join("")}
+    const t = P.items.reduce((a, x) => ({ k: a.k + x.k, p: a.p + x.p }), { k: 0, p: 0 }), mv = P.moves || [];
+    if (mv.length && !P.items.length && !(P.unknown || []).length) h += `<h3 style="font-size:18px">Add to ${S.date !== todayISO() ? esc(dayWord(S.date)) : "today"}</h3>${mv.map((a) => moveRow(a, "mp")).join("")}`;
+    else h += `<h3 style="font-size:18px">Add to ${SLOTS[P.slot]}${S.date !== todayISO() ? `, ${esc(dayWord(S.date))}` : ""}${P.items.length ? `: ${show === "both" ? `${nf(t.k)} kcal · ` : ""}${show !== "none" ? `${r0(t.p)} g protein` : ""}` : ""}</h3>
+    ${P.items.map((e) => entryRow(e, "p")).join("")}${mv.length ? `<h3 style="font-size:16px;margin-top:12px">Moving</h3>${mv.map((a) => moveRow(a, "mp")).join("")}` : ""}`;
+    h += `
     ${P.notes && P.notes.length ? `<p class="hint" style="margin-top:6px">${esc(P.notes.join("; "))}</p>` : ""}
     ${P.busy ? `<p class="hint" style="margin-top:8px"><span class="spin"></span> ${P.busy === "your photo" ? "Reading your photo…" : `Asking ${AI_NAME()} about: ${esc(P.busy)}`}</p>` : ""}
     ${P.unknown && P.unknown.length && !P.busy ? `<p class="hint" style="margin-top:8px">Not in the food list yet: <b>${esc(P.unknown.map((u) => u.t).join(", "))}</b>. ${SAMPLE ? `Ask ${AI_NAME()}, or pick the closest food.` : "Pick the closest dish below, or a packet from online. Sipi will remember your choice."}</p>${SAMPLE ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" data-act="askai">Ask ${AI_NAME()} to estimate it</button><button type="button" class="btn sm ghost" data-act="findu">Pick from the list</button></div>` : ""}` : ""}
@@ -3028,7 +3280,7 @@ function renderPreview() {
     res = res.filter((f) => !wids.includes(f.id));
     h += `<div style="margin-top:12px"><label class="f"><span>${P && P.unknown && P.unknown.length ? `Closest to “${esc(P.unknown[0].w)}”` : "Find a food"}</span><input id="findIn" value="${esc(S.find)}" placeholder="veg pulao, dum aloo, soya…" autocomplete="off"></label>${wikiBlock(show)}${none ? `<p class="hint" style="margin-top:10px">No dish called “${esc(S.find.trim())}” in the list yet. Everyday dishes:</p>` : ""}<div class="results">${res.map((f) => pickBtn(f, show)).join("")}</div><div class="online">${onlineBlock(show)}</div></div>`;
   }
-  h += `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${P ? `<button type="button" class="btn pri" data-act="padd" ${P.items.length ? "" : "disabled"}>Add ${P.items.length} item${P.items.length === 1 ? "" : "s"}</button>` : ""}<button type="button" class="btn ghost" data-act="pcancel">${P ? "Cancel" : "Close"}</button></div>`;
+  h += `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${P ? (() => { const n = P.items.length + (P.moves || []).length; return `<button type="button" class="btn pri" data-act="padd" ${n ? "" : "disabled"}>Add${n === 1 && !P.items.length ? "" : ` ${n} item${n === 1 ? "" : "s"}`}</button>`; })() : ""}<button type="button" class="btn ghost" data-act="pcancel">${P ? "Cancel" : "Close"}</button></div>`;
   el.innerHTML = `<div class="card prev">${h}</div>`;
   if (focused != null) { const i = $("#findIn"); if (i) { i.focus(); try { i.setSelectionRange(focused, focused); } catch {} } }
 }
@@ -3275,13 +3527,14 @@ function drawSea() {
 }
 const seaRO = new ResizeObserver(() => drawSea()); seaRO.observe($("#sea"));
 function motiSays(day, isToday) {
-  const name = friendName(), show = S.profile.show || "both", tot = totals(day), tgt = currentTarget(), pearls = pearlsOf(day), hr = hourNow();
+  const name = friendName(), show = S.profile.show || "both", tot = totals(day), tgt = planFor(day), pearls = pearlsOf(day), hr = hourNow();
   const react = S.react && Date.now() - S.react.at < 6000 ? S.react : null;
   if (react && isToday) return react.msg;
   if (!isToday) return day.e.length ? `Looking back at ${fmtD(day.d, { day: "numeric", month: "short" })}: ${pearls} pearl${pearls === 1 ? "" : "s"} that day.` : "A quiet day. Every day still adds to the beach.";
   if (hr >= 22 || hr < 5.5) return "Sleepy time. The sea keeps your pearls safe till morning.";
   if (!Object.keys(S.days).length) return `Hi, I'm ${name}! Tell me what you eat and I'll string a pearl for every bit of protein.`;
   if (pearls >= 10) return day.wo ? "Necklace complete and my shell is glowing. What a day!" : "All 10 pearls! My necklace is complete.";
+  if (!day.e.length && movesOf(day).length) return `${movesOf(day)[movesOf(day).length - 1].n} done, lovely! Tell me what you eat after and I'll string the pearls.`;
   if (!day.e.length) return hr < 12 ? "Good morning! Shall we find some pearls today?" : "Hello! Tell me what you ate and I'll string the pearls.";
   if (day.wo) return `My shell is glowing from today's session! ${pearls} pearl${pearls === 1 ? "" : "s"} so far.`;
   if (show === "both" && tot.k > tgt.k * 1.05) return "A fuller day, and that's okay. Tides come and go.";
@@ -3292,8 +3545,8 @@ function motiSays(day, isToday) {
 function react(before, kind) {
   const day = getDay(S.date), after = pearlsOf(day), gained = after - before;
   const msgs = ["Yum, noted!", "Got it, thank you!", "Lovely, that's logged.", "Mmm, sounds tasty."];
-  let msg = kind === "train" ? "Look, my shell is glowing! Lovely session." : gained > 0 ? (after >= 10 ? "All 10 pearls! My necklace is complete!" : `Yum! +${gained} pearl${gained > 1 ? "s" : ""} for my necklace.`) : msgs[Math.floor(Math.random() * msgs.length)];
-  S.react = { at: Date.now(), msg, happy: gained > 0 || kind === "train" };
+  let msg = kind === "train" ? "Look, my shell is glowing! Lovely session." : kind === "move" ? ["Out and about, lovely! Moving counts too.", "That's noted. Fresh air and a happy heart!", "Lovely! I've added it to your day."][Math.floor(Math.random() * 3)] : gained > 0 ? (after >= 10 ? "All 10 pearls! My necklace is complete!" : `Yum! +${gained} pearl${gained > 1 ? "s" : ""} for my necklace.`) : msgs[Math.floor(Math.random() * msgs.length)];
+  S.react = { at: Date.now(), msg, happy: gained > 0 || kind === "train" || kind === "move" };
   S.hop = true; setTimeout(() => { S.hop = false; }, 800);
 }
 const KIND = { protein: "tofu tofu_seared tofu_bhurji soya_chunks soya_curry soybean soybean_roasted soy_milk paneer paneer_sabzi egg omelette chicken_breast chicken_curry fish_curry fish_fry mutton_curry sprouts moong_usal moong_chilla besan_chilla dal dal_makhani rajma chole sambar kadhi roasted_chana greek_yogurt", grain: "roti paratha aloo_paratha millet_roti rice brown_rice pulao khichdi biryani poha upma oats dalia bread idli dosa masala_dosa maggi", veg: "sabzi aloo_sabzi salad soup", dairy: "curd raita chaas lassi milk milk_full", fruit: "banana apple papaya orange guava mango pomegranate dates fruit", nut: "peanuts chikki almonds walnuts makhana peanut_butter peanut_chutney", drink: "chai chai_ns coffee zero", treat: "biscuit namkeen samosa mithai chocolate sugar honey chutney", fat: "oil ghee butter" };
@@ -3313,7 +3566,7 @@ function renderTrain() {
   const bal = weekBalance(today), mixNow = nextMix(ns.doneToday ? addDays(today, 1) : today);
   const coach = ns.doneToday ? "Lovely work today! Rest and collect your pearls. Your next mix is below." : mixNow.rest ? "Your glutes worked two days running. Today is chest and core, so they can grow." : bal.g >= WEEK_GOAL.g && bal.u < WEEK_GOAL.u ? "Glutes are done for the week! Chest next: it lifts the bust." : ns.gap >= 7 && ns.last ? "Welcome back! Even one video counts." : "Here's a mix from your videos. Forgot to log a day? Pick Yesterday below.";
   let h = `<h2 class="vt">Train at home</h2><div class="coach"><svg viewBox="22 12 156 208" aria-hidden="true"><defs>${ART.defs("co")}</defs>${ART.girl({ p: "co", mood: ns.doneToday ? "happy" : "calm", band: true, pearls: pearlsOf(getDay(today)) })}</svg><div class="bubble"><b class="who">${esc(friendName())}</b>${esc(coach)}</div></div>`;
-  h += mixCard(ns) + loggerCard() + balanceCard(bal);
+  h += mixCard(ns) + moveCard() + loggerCard() + balanceCard(bal);
   let ab = "";
   if (S.wk) {
     const P = PROGRAM[S.wk.s]; const exs = S.wk.quick ? P.ex.slice(0, 4) : P.ex;
@@ -3404,6 +3657,7 @@ function renderProgress() {
   const tz = treasureState(), nm = esc(friendName());
   $("#beachcard").innerHTML = `<h3>${nm}'s beach</h3><p class="sub" style="margin-top:4px">${tz.pearls} pearl${tz.pearls === 1 ? "" : "s"} collected and ${tz.sess} session${tz.sess === 1 ? "" : "s"} done. Treasures wash up as you go, and they never wash away.</p><div class="beach" id="beach">${ART.TREASURES.map((t) => { const g = tz.got.has(t.id); return `<div class="deco${g ? " got" : ""}"><svg viewBox="0 0 100 100" aria-hidden="true"><defs>${ART.defs("bt" + t.id)}</defs>${ART.tile(t.id, !g, "bt" + t.id)}</svg><b>${esc(t.name)}</b><small>${g ? "found" : t.pearls != null ? `at ${t.pearls} pearls` : `after ${t.sessions} sessions`}</small></div>`; }).join("")}</div>`;
   const v = verdict(); $("#verdict").innerHTML = `<h3>${esc(v.t)}</h3><p>${esc(v.b)}</p>`;
+  $("#mvprog").innerHTML = movingCard();
   const eng = S.eng; const today = todayISO(); const since7 = addDays(today, -7);
   const wkDays = Object.values(S.days).filter((d) => d.d >= since7 && d.d < today && dayKcalForEngine(d) != null);
   const avgP = wkDays.length ? wkDays.reduce((a, d) => a + totals(d).p, 0) / wkDays.length : null;
@@ -3469,6 +3723,7 @@ function renderPlan() {
 
 // ---------- actions ----------
 const ACT = {
+  ...MOVE_ACT,
   tab: (b) => { S.view = b.dataset.v; try { history.replaceState(null, "", "#" + S.view); } catch {} render(); window.scrollTo(0, 0); },
   dprev: () => { S.date = addDays(S.date, -1); S.pending = null; S.editW = false; render(); },
   dnext: () => { if (S.date < todayISO()) { S.date = addDays(S.date, 1); S.pending = null; S.editW = false; render(); } },
@@ -3509,7 +3764,7 @@ const ACT = {
     renderPreview(); if (e.src === "est") runOnline(S.find); const i = $("#findIn"); if (i) i.focus();
   },
   pcancel: () => { S.pending = null; S.find = null; S.online = null; renderPreview(); },
-  padd: () => { const P = S.pending; if (!P || !P.items.length) return;
+  padd: () => { const P = S.pending; const mv = (P && P.moves) || []; if (!P || (!P.items.length && !mv.length)) return;
     let saved = 0;
     for (const x of P.items) if (!x.fid && x.src === "ai" && x.q > 0) {
       const id = "c_" + uid(), per = (v) => r1((v || 0) / x.q);
@@ -3517,7 +3772,7 @@ const ACT = {
       x.fid = id; x.src = "custom"; saved++;
     }
     if (saved) { saveLib(); buildIndex(); setTimeout(() => toast(`Saved ${saved} new food${saved > 1 ? "s" : ""} to your list`), 3800); }
-    bump(P.items.map((x) => x.fid).filter(Boolean)); const items = P.items.map((x) => ({ ...x, s: P.slot })); S.pending = null; S.find = null; S.online = null; $("#q").value = ""; const before = pearlsOf(getDay(S.date)); mutateDay(S.date, (d) => d.e.push(...items), `Added ${items.length} item${items.length > 1 ? "s" : ""}`); react(before); },
+    bump(P.items.map((x) => x.fid).filter(Boolean)); const items = P.items.map((x) => ({ ...x, s: P.slot })); S.pending = null; S.find = null; S.online = null; $("#q").value = ""; const before = pearlsOf(getDay(S.date)); const n = items.length + mv.length; mutateDay(S.date, (d) => { d.e.push(...items); if (mv.length) d.act = [...movesOf(d), ...mv.map(({ guessed, food, foodOnly, ...a }) => a)]; }, `Added ${n === 1 && !items.length ? mv[0].n.toLowerCase() + ", " + fmtMin(mv[0].min) : `${n} item${n > 1 ? "s" : ""}`}`); react(before, items.length ? undefined : "move"); },
   askai: () => askAI(S.pending.unknown.map((u) => u.t).join(", ")),
   find: () => { S.find = S.find == null ? "" : null; renderPreview(); const i = $("#findIn"); if (i) i.focus(); },
   findu: () => { S.find = S.pending && S.pending.unknown.length ? S.pending.unknown[0].w : ""; renderPreview(); },
@@ -3629,7 +3884,8 @@ async function restoreFrom(text) {
   for (const k of keys) {
     const raw = Array.isArray(o.days[k].e) ? o.days[k].e : [];
     const rev = was < DBV && raw.length ? reviseDay(clone(raw), k, tally) : null;
-    const into = (list) => { const cur = S.days[k]; if (cur && Array.isArray(cur.e) && cur.e.length) { const ids = new Set(cur.e.map((x) => x.i)); return { ...blankDay(k), ...o.days[k], ...cur, e: [...cur.e, ...list.filter((x) => !ids.has(x.i))], d: k }; } return { ...blankDay(k), ...o.days[k], e: list, d: k }; };
+    const acts = () => { const a = movesOf(S.days[k]), ids = new Set(a.map((x) => x.i)); return [...a, ...movesOf(o.days[k]).filter((x) => !ids.has(x.i))]; };
+    const into = (list) => { const cur = S.days[k]; if (cur && Array.isArray(cur.e) && cur.e.length) { const ids = new Set(cur.e.map((x) => x.i)); return { ...blankDay(k), ...o.days[k], ...cur, e: [...cur.e, ...list.filter((x) => !ids.has(x.i))], act: acts(), d: k }; } return { ...blankDay(k), ...o.days[k], ...(cur || {}), e: list, act: acts(), d: k }; };
     if (rev) { before[k] = into(raw); fixed.push(k); }
     S.days[k] = into(rev || raw);
   }
@@ -3667,10 +3923,12 @@ document.addEventListener("click", (e) => { const a = e.target.closest("[data-ac
 $("#qform").addEventListener("submit", (e) => {
   e.preventDefault(); const text = $("#q").value.trim(); if (!text) return;
   if (S.listening && DICT) DICT.stop().catch(() => {});
-  const { items, unknown, notes } = parseText(text, S.slot);
+  // "badminton 2 hrs", "walk 40 min" are moving, not food
+  const { moves, rest } = takeMoves(text);
+  const { items, unknown, notes } = rest ? parseText(rest, S.slot) : { items: [], unknown: [], notes: [] };
   // nothing she names is left out: what Sipi can't place goes in under her own words as a rough estimate, which she can correct
   if (!SAMPLE) for (const u of unknown) items.push(estEntry(u, S.slot));
-  S.pending = { items, unknown: SAMPLE ? unknown : [], notes, slot: S.slot };
+  S.pending = { items, unknown: SAMPLE ? unknown : [], notes, slot: S.slot, moves: moves.map((m) => ({ ...moveEntry(m.id, m.min, m), guessed: m.guessed })) };
   S.find = null; S.online = null; S.estEdit = null;
   renderPreview();
   if (unknown.length && SAMPLE) askAI(unknown.map((u) => u.t).join(", "));
