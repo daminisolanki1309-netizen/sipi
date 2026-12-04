@@ -537,7 +537,7 @@ details.mvg>summary .hint{margin-left:6px;font-weight:600}
       </ul>
     </div>
   </details>
-  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 3 Dec 2026, 12:17 pm</p>
+  <p class="hint" style="margin:18px 0 4px;text-align:center">Sipi version 4 Dec 2026, 7:55 pm</p>
 </section>
 </main>
 <div class="scan" id="scan" hidden role="dialog" aria-modal="true" aria-labelledby="scanT">
@@ -875,7 +875,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.par
 const fmtD = (iso, o) => new Date(iso + "T12:00:00").toLocaleDateString("en-IN", o || { weekday: "short", day: "numeric", month: "short" });
 const short = (iso) => fmtD(iso, { day: "numeric", month: "short" });
 const uid = () => Math.random().toString(36).slice(2, 10);
-const BUILD = "20261203-121751"; // which build this page is, to spot a newer saved copy
+const BUILD = "20261204-195510"; // which build this page is, to spot a newer saved copy
 const clone = (o) => JSON.parse(JSON.stringify(o ?? null));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
@@ -2233,7 +2233,29 @@ function checkin() {
   const due = !p.target || daysBetween(p.target.at, todayISO()) >= 7;
   return { cur, sug, E, due, cal: !eng || eng.calibrating, diff: sug.k - cur.k };
 }
-function applyTarget() { const c = checkin(); S.profile.target = { ...c.sug, at: todayISO(), E: r0(c.E) }; saveProfile(); refresh(); toast(`Updated: ${nf(c.sug.k)} kcal and ${c.sug.p} g protein`); }
+function applyTarget() { const c = checkin(); S.profile.target = { ...c.sug, at: todayISO(), E: r0(c.E), ...(c.cal ? { start: true } : {}) }; saveProfile(); refresh(); toast(`Updated: ${nf(c.sug.k)} kcal and ${c.sug.p} g protein`); }
+// The plan follows her weight on its own. Once Sipi has learned her (about two weeks of weigh-ins and logged days), each week's
+// update is used straight away, at most 150 kcal a week, and Today says what moved and why (with Undo). While it's still learning,
+// a starting plan follows her latest weight, and Plan's weight follows her trend.
+function autoPlan() {
+  if (!S.libReady || !S.daysReady) return;
+  const p = S.profile, eng = S.eng;
+  if (eng && eng.Wnow != null && Math.abs(eng.Wnow - (p.w || 0)) >= 0.5) { p.w = r1(eng.Wnow); saveProfile(); }
+  const c = checkin();
+  if (c.cal) {
+    if (p.target && p.target.start && Math.abs((p.target.E || 0) - c.E) >= 30) { p.target = { ...ENGINE.targets(c.E, prof(), null), at: p.target.at, E: r0(c.E), start: true }; saveProfile(); }
+    return;
+  }
+  if (!c.due || (S.lib.planSkip && daysBetween(S.lib.planSkip, todayISO()) < 7)) return;
+  const prev = p.target || null;
+  p.target = { ...c.sug, at: todayISO(), E: r0(c.E) };
+  if (Math.abs(c.sug.k - c.cur.k) >= 10) { S.lib.planNote = { from: c.cur.k, to: c.sug.k, E: r0(c.E), rate: eng && eng.rate != null ? r1(eng.rate * 10) / 10 : null, at: todayISO(), prev }; saveLib(); }
+  saveProfile();
+}
+function planLine(n) {
+  const down = n.to < n.from, tr = n.rate == null || Math.abs(n.rate) < 0.15 ? "is steady" : n.rate > 0 ? "has been drifting up" : "has been easing down";
+  return `<strong>Your plan moved to ${nf(n.to)} kcal</strong> (from ${nf(n.from)}). Your weight trend ${tr} with the food you logged, so Sipi now reckons you use about ${nf(n.E)} kcal a day${down ? ", and the plan eases down to match" : ", and the plan adds a little food back"}. It moves at most 150 kcal a week.`;
+}
 function trendWords() {
   const e = S.eng; if (!e || e.Wnow == null) return "";
   if (e.span < 10) return "Your trend appears after a few more weigh-ins.";
@@ -3115,7 +3137,7 @@ function toast(msg, undo, label) {
 
 // ---------- rendering ----------
 let rq = 0;
-function refresh() { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; maybeRevise(); runEngine(); render(); }); }
+function refresh() { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; maybeRevise(); runEngine(); try { autoPlan(); } catch (e) { console.warn(e); } render(); }); }
 function render() {
   document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== "v-" + S.view));
   $("#fab").hidden = S.view !== "today" || S.qVisible !== false;
@@ -3146,6 +3168,8 @@ function renderToday() {
   if (isToday && !INSIDE_CLAUDE && logged >= 5 && (!lastBk || lastBk < addDays(d, -21)) && !(snooze && snooze > d)) b.push(`<div class="banner"><p><strong>Save a backup?</strong> Your log lives only on this phone. One tap keeps a copy in Files, Drive or WhatsApp.</p><button class="btn sm pri" data-act="export">Save a backup</button><button class="btn sm ghost" data-act="bklater">Later</button></div>`);
   const ns = nextSession();
   if (isToday && !ns.doneToday && ns.gap >= 2) b.push(`<div class="banner"><p>Workout day? Your next mix from your videos is ready. Twenty minutes counts too.</p><button class="btn sm" data-act="tab" data-v="train">Open</button></div>`);
+  const pn = S.lib.planNote;
+  if (isToday && pn && !pn.seen && daysBetween(pn.at, todayISO()) < 7) b.unshift(`<div class="banner"><p>${planLine(pn)}</p><button class="btn sm" data-act="planok">OK</button><button class="btn sm ghost" data-act="planundo">Undo</button></div>`);
   // a walk under way comes first: it's what she's in the middle of
   if (isToday && walkAt()) b.unshift(`<div class="banner"><p><strong>Walk under way</strong> since ${esc(new Date(walkAt()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))} · <span data-walkclock>${esc(walkClock())}</span> so far.</p><button class="btn sm pri" data-act="walkstop">I'm back</button><button class="btn sm ghost" data-act="walkcancel">Cancel</button></div>`);
   $("#banners").innerHTML = b.slice(0, 1).join("");
@@ -3193,8 +3217,11 @@ function renderToday() {
   // day card
   const scaleShown = S.profile.showScale;
   let w = "";
-  if (day.w != null && !S.editW) w = `<div class="wrow"><p style="flex:1 1 200px">Weighed in${scaleShown ? ` at ${day.w} kg` : ""}. <span class="hint">${esc(trendWords())}</span></p><button type="button" class="btn sm ghost" data-act="editw">Change</button></div>`;
-  else w = `<div class="wrow"><label class="f" style="display:flex;align-items:center;gap:8px"><span>Morning weight</span><input id="wIn" type="number" step="0.05" min="25" max="250" inputmode="decimal" value="${S.editW && day.w != null ? day.w : ""}" placeholder="kg"></label><span class="hint">Optional. Only the slow trend is shown.</span></div>`;
+  // early weigh-ins far from her starting weight: a quick change like that is water, not fat
+  const early = (S.eng ? S.eng.weighs : 0) <= 4 && Object.values(S.days).filter((x) => x.w).length <= 4;
+  const jump = day.w != null && early && Math.abs(day.w - (S.profile.w0 || S.profile.w || day.w)) >= 1.5 ? " That's quite far from your starting weight. Changes that quick are mostly water, salt, food still in the gut, new training or your cycle, not fat, so Sipi waits for the slow trend before your plan moves." : "";
+  if (day.w != null && !S.editW) w = `<div class="wrow"><p style="flex:1 1 200px">Weighed in${scaleShown ? ` at ${day.w} kg` : ""}. <span class="hint">${esc(trendWords() + jump)}</span></p><button type="button" class="btn sm ghost" data-act="editw">Change</button></div>`;
+  else w = `<div class="wrow"><label class="f" style="display:flex;align-items:center;gap:8px"><span>Morning weight</span><input id="wIn" type="number" step="0.05" min="25" max="250" inputmode="decimal" value="${S.editW && day.w != null ? day.w : ""}" placeholder="kg"></label><span class="hint">Weigh in most mornings (after the loo, before breakfast) and your plan follows your trend. Only the slow trend is shown.</span></div>`;
   $("#daycard").innerHTML = `${w}<div class="wrow"><button type="button" class="tog" data-act="period" aria-pressed="${!!day.per}">Period day</button><button type="button" class="tog" data-act="partial" aria-pressed="${!!day.part}">Not everything logged</button></div>
   ${show !== "none" && isToday && tot.p < tgt.p && tot.k ? `<p class="hint">For more pearls: 100 g tofu, 1 katori soya curry or 1 katori boiled soybeans each add about 16–18 g.</p>` : ""}`;
 }
@@ -3632,7 +3659,16 @@ function thrustSeries() {
 }
 function verdict() {
   const ms = measures(); const eng = S.eng;
-  if (ms.length < 2) return { t: "Early days", b: "Measure every two weeks (below) and train when you can. After about a month Sipi can tell you how your body is changing and whether anything needs a nudge." };
+  if (ms.length < 2) {
+    // no measurements yet: the weight trend alone, and what the plan is doing about it
+    if (eng && !eng.calibrating && eng.span >= 21 && eng.rate != null && eng.Wnow != null) {
+      const r = eng.rate, kg = `${r1(Math.abs(r))} kg a week`;
+      if (r > 0.25) return { t: "Drifting up", b: `Your weight trend is rising about ${kg}. Your plan eases down a little each week to match. Measure your waist (below): if it's holding or shrinking, part of this is muscle and water from training.` };
+      if (r < -0.005 * eng.Wnow) return { t: "Coming down fast", b: `Your trend is falling about ${kg}, faster than a recomp needs. Your plan adds food back each week, which is kinder to muscle and your bust.` };
+      return { t: "Holding steady", b: "Your weight trend is steady, which suits a recomp. Measure waist, hips and bust every two weeks (below) to see the changes the scale can't." };
+    }
+    return { t: "Early days", b: "Weigh in most mornings and measure every two weeks (below). After about two weeks Sipi knows how much energy you use and your plan starts following your weight; after about a month it can tell you how your body is changing." };
+  }
   const now = ms[ms.length - 1]; const then = [...ms].reverse().find((x) => daysBetween(x.d, now.d) >= 21);
   if (!then) return { t: "Getting to know you", b: `The first read comes once two measurements are 3 weeks apart (your first was ${fmtD(ms[0].d)}).` };
   const wks = daysBetween(then.d, now.d) / 7;
@@ -3702,7 +3738,12 @@ function renderPlan() {
   <p style="font-family:Comfortaa,Nunito,sans-serif;font-size:clamp(28px,6vw,38px);font-weight:700;line-height:1.2;margin-top:6px">${nf(c.cur.k)} kcal</p>
   <p><span style="white-space:nowrap">${c.cur.p} g protein</span> · <span style="white-space:nowrap">${c.cur.c} g carbs</span> · <span style="white-space:nowrap">${c.cur.f} g fat</span> · <span style="white-space:nowrap">25+ g fibre</span></p>
   <p class="sub" style="margin-top:6px">${p.target ? `Set ${esc(fmtD(p.target.at))}.` : "A starting estimate."} ${esc((GOALS[p.goal] || GOALS.recomp).desc)}.</p>
-  ${c.diff !== 0 || !p.target ? `<div class="banner" style="margin:12px 0 0"><p>${c.cal ? "Sipi is still learning, so this is the starting estimate." : `This week's update suggests <strong>${nf(c.sug.k)} kcal</strong>.`}</p><button class="btn sm pri" data-act="apply">${p.target ? "Use it" : "Keep this"}</button></div>` : ""}`;
+  ${c.cal ? `<p class="hint" style="margin-top:8px">Sipi is still learning you, so this is a starting estimate from your age, height, latest weight and activity. It follows your weight until your own numbers take over.</p>` : ""}
+  <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">How your plan follows your weight</summary><ul class="sub" style="margin:8px 0 0;padding-left:18px">
+    <li>Each week Sipi compares the food you logged with your weight trend and works out how much energy you really use. Your plan then moves toward it on its own, by at most 150 kcal a week, and Today tells you what changed.</li>
+    <li>Day-to-day swings of 1–2 kg are water, salt, food still in the gut and your cycle. Only the slow trend counts, and weigh-ins around your period count for less.</li>
+    <li>If your trend climbs on the food you log, the plan eases down. If it falls faster than your goal, the plan adds food back, to protect muscle and your bust. If your weight holds while your waist shrinks, that's recomp working and nothing needs to change.</li>
+    <li>It needs about two weeks with 6 or more weigh-ins and 7 logged days to learn you. Measuring waist, hips and bust every two weeks (Progress) shows what the scale can't.</li></ul></details>`;
   $("#engine").innerHTML = `<h3>What Sipi has learned</h3>
   <div class="stats" style="margin:10px 0 0"><div class="stat"><b>${eng && !eng.calibrating ? nf(eng.weekE) : nf(initialE())}</b><small>${eng && !eng.calibrating ? "kcal a day you use" : "kcal a day, starting estimate"}</small></div><div class="stat"><b>${eng ? eng.weighs : 0}</b><small>weigh-ins, last 2 weeks</small></div><div class="stat"><b>${eng ? eng.logs : 0}</b><small>days logged, last 2 weeks</small></div></div>
   <p class="sub" style="margin-top:10px">${eng && eng.calibrating ? "It needs about two weeks with 6 or more weigh-ins and 7 logged days, in any order. No rush." : "Your own numbers are driving the plan now."}</p>`;
@@ -3818,6 +3859,8 @@ const ACT = {
   okday: () => mutateDay(S.date, (d) => (d.ok = true)),
   editw: () => { S.editW = true; renderToday(); const i = $("#wIn"); if (i) i.focus(); },
   apply: () => applyTarget(),
+  planok: () => { if (S.lib.planNote) { S.lib.planNote.seen = true; saveLib(); } renderToday(); },
+  planundo: () => { const n = S.lib.planNote; if (!n) return; S.profile.target = n.prev; S.lib.planSkip = todayISO(); delete S.lib.planNote; saveProfile(); saveLib(); refresh(); toast(`Back to ${nf(n.from)} kcal. Sipi will look again next week.`); },
   hidehint: () => { lsSet("sipi-hint", 1); renderToday(); },
   norestore: () => { lsSet("sipi-norestore", 1); renderToday(); },
   bklater: () => { lsSet("sipi-bksnooze", addDays(todayISO(), 7)); renderToday(); },
@@ -3951,7 +3994,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.scan) 
 $("#restoreFile").addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; f.text().then(restoreFrom); });
 document.addEventListener("change", (e) => {
   const t = e.target;
-  if (t.id === "wIn") { const v = num(t.value); S.editW = false; mutateDay(S.date, (d) => (d.w = v && v > 20 && v < 300 ? r1(v * 10) / 10 : null)); if (v) toast("Saved. Only the slow trend is shown."); }
+  if (t.id === "wIn") { const v = num(t.value); S.editW = false; if (v && S.profile.w0 == null) { S.profile.w0 = S.profile.w; saveProfile(); } mutateDay(S.date, (d) => (d.w = v && v > 20 && v < 300 ? r1(v * 10) / 10 : null)); if (v) toast("Saved. Only the slow trend is shown."); }
   if (t.id === "dots") { S.showDots = t.checked; renderProgress(); }
   if (t.id === "bcOk" && S.scan) S.scan.ok = t.checked;
   if (t.id === "vwDate" && t.value) { wDraft().d = t.value > todayISO() ? todayISO() : t.value; persistVw(); renderTrain(); }
@@ -3978,7 +4021,7 @@ $("#pform").addEventListener("submit", (e) => {
   e.preventDefault(); const p = S.profile; const old = { goal: p.goal, protein: p.protein, roti: p.roti || 40 };
   p.show = $("#p_show").value; p.showScale = $("#p_scale").checked; p.friend = $("#p_friend").value.trim().slice(0, 16);
   p.goal = $("#p_goal").value; p.protein = clamp(num($("#p_protein").value) || 100, 50, 200); p.floor = clamp(num($("#p_floor").value) || 1400, 1200, 2500); p.age = clamp(num($("#p_age").value) || DEF_PROFILE.age, 14, 90); p.h = clamp(num($("#p_h").value) || DEF_PROFILE.h, 120, 210); p.w = clamp(num($("#p_w").value) || DEF_PROFILE.w, 30, 200); p.sex = $("#p_sex").value; p.act = num($("#p_act").value) || 1.4; p.roti = clamp(num($("#p_roti").value) || 40, 20, 90); p.katori = clamp(num($("#p_katori").value) || 150, 80, 300); p.phase = +$("#p_phase").value || 0;
-  if (p.target && (old.goal !== p.goal || old.protein !== p.protein)) { const E = S.eng && !S.eng.calibrating ? S.eng.weekE : initialE(); p.target = { ...ENGINE.targets(E, prof(), null), at: todayISO(), E: r0(E) }; }
+  if (p.target && (old.goal !== p.goal || old.protein !== p.protein)) { const cal = !S.eng || S.eng.calibrating, E = cal ? initialE() : S.eng.weekE; p.target = { ...ENGINE.targets(E, prof(), null), at: todayISO(), E: r0(E), ...(cal ? { start: true } : {}) }; }
   saveProfile(); buildIndex(); refresh(); $("#pnote").textContent = "Saved.";
   if (p.roti !== old.roti && Object.values(S.days).some((d) => (d.e || []).some((x) => x.fid && FOOD[x.fid] && (FOOD[x.fid].gen || x.fid) === "roti"))) toast(`Rotis are ${p.roti} g from now. Change the ones already logged too?`, reRoti, "Change them");
 });
